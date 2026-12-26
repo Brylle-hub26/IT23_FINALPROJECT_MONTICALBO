@@ -1,0 +1,305 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "System Administrator Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">System Administrator Dashboard</h1>
+        <p class="page-subtitle">Platform health, user access controls, and system configuration overview.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Users" class="btn btn-soc-primary">
+            <i class="bi bi-people me-1"></i> Manage Users
+        </a>
+        <a asp-controller="Settings" asp-action="Index" class="btn btn-soc-secondary">
+            <i class="bi bi-sliders me-1"></i> Wazuh Settings
+        </a>
+    </div>
+</div>
+
+<!-- Clickable Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Users" class="stat-card-link" title="Click to view all users">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Users</span>
+                    <div class="stat-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+                <div class="stat-value">@Model.TotalUsers</div>
+                <div class="stat-meta">Configured system accounts &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Users" asp-route-activeFilter="true" class="stat-card-link" title="Click to view active users">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Active Users</span>
+                    <div class="stat-icon bg-success-subtle text-success">
+                        <i class="bi bi-person-check-fill"></i>
+                    </div>
+                </div>
+                <div class="stat-value text-success">@Model.ActiveUsers</div>
+                <div class="stat-meta">Authorized to access platform &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-action="Users" asp-route-activeFilter="false" class="stat-card-link" title="Click to view inactive users">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Inactive Users</span>
+                    <div class="stat-icon bg-secondary-subtle text-secondary">
+                        <i class="bi bi-person-slash"></i>
+                    </div>
+                </div>
+                <div class="stat-value text-secondary">@Model.InactiveUsers</div>
+                <div class="stat-meta">Deactivated / locked accounts &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Settings" asp-action="Index" class="stat-card-link" title="Click to configure Wazuh SIEM">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Wazuh SIEM Status</span>
+                    <div class="stat-icon bg-info-subtle text-info">
+                        <i class="bi bi-hdd-network-fill"></i>
+                    </div>
+                </div>
+                <div class="stat-value fs-5">
+                    @if (Model.WazuhConfig?.EnableDemoMode == true)
+                    {
+                        <span class="badge bg-info-subtle text-info border">Demo Mode Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-success-subtle text-success border">Live Connected</span>
+                    }
+                </div>
+                <div class="stat-meta text-truncate">Configure API Connection &rarr;</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Users By Role Chart -->
+    <div class="col-lg-5">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">User Role Distribution</h3>
+            </div>
+            <div class="soc-card-body d-flex flex-column align-items-center justify-content-center p-3">
+                <div style="max-width: 210px; width: 100%;" class="my-2">
+                    <canvas id="rolesChart"></canvas>
+                </div>
+
+                <!-- Neatly Arranged Identification Legend Grid (2x2, Chart Interactive) -->
+                <div class="row g-2 w-100 mt-2">
+                    <div class="col-6">
+                        <div role="button" tabindex="0" 
+                             onclick="toggleRoleSlice('System Administrator', this)"
+                             onmouseenter="highlightRoleSlice('System Administrator')"
+                             onmouseleave="unhighlightRoleSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #17243A; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">System Admin</span>
+                            </div>
+                            <span class="badge bg-dark text-white rounded-pill">@(Model.UsersByRole.GetValueOrDefault("System Administrator", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0" 
+                             onclick="toggleRoleSlice('Administrator', this)"
+                             onmouseenter="highlightRoleSlice('Administrator')"
+                             onmouseleave="unhighlightRoleSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #2563EB; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">Administrator</span>
+                            </div>
+                            <span class="badge bg-primary text-white rounded-pill">@(Model.UsersByRole.GetValueOrDefault("Administrator", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0" 
+                             onclick="toggleRoleSlice('SOC Analyst', this)"
+                             onmouseenter="highlightRoleSlice('SOC Analyst')"
+                             onmouseleave="unhighlightRoleSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #16A34A; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">SOC Analyst</span>
+                            </div>
+                            <span class="badge bg-success text-white rounded-pill">@(Model.UsersByRole.GetValueOrDefault("SOC Analyst", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0" 
+                             onclick="toggleRoleSlice('IT Security Officer', this)"
+                             onmouseenter="highlightRoleSlice('IT Security Officer')"
+                             onmouseleave="unhighlightRoleSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #F59E0B; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">Security Officer</span>
+                            </div>
+                            <span class="badge bg-warning text-dark rounded-pill">@(Model.UsersByRole.GetValueOrDefault("IT Security Officer", 0))</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Operations -->
+    <div class="col-lg-7">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">System Infrastructure & Integration</h3>
+            </div>
+            <div class="soc-card-body">
+                <div class="list-group list-group-flush mb-3">
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Wazuh REST API Integration</strong>
+                            <div class="small text-muted">@Model.WazuhConfig?.ServerUrl:@Model.WazuhConfig?.ApiPort</div>
+                        </div>
+                        <span class="badge bg-success">@Model.WazuhConfig?.SyncStatus</span>
+                    </div>
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Database Connection</strong>
+                            <div class="small text-muted">Microsoft SQL Server (SOCdeskDB)</div>
+                        </div>
+                        <span class="badge bg-primary">Connected / Migrated</span>
+                    </div>
+                    <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Evidence Secure Vault</strong>
+                            <div class="small text-muted">App_Data/Evidence (Forensic Hash SHA-256)</div>
+                        </div>
+                        <span class="badge bg-secondary">Restricted Storage</span>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a asp-action="AuditLogs" class="btn btn-soc-secondary btn-sm">
+                        <i class="bi bi-journal-text me-1"></i> View All Audit Logs
+                    </a>
+                    <a asp-controller="Settings" asp-action="Index" class="btn btn-soc-primary btn-sm">
+                        <i class="bi bi-gear me-1"></i> Configure Wazuh
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent System Audit Logs -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <h3 class="soc-card-title">Recent System Audit Logs</h3>
+        <a asp-action="AuditLogs" class="btn btn-link text-decoration-none btn-sm p-0">View all &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in Model.RecentAuditLogs)
+                {
+                    <tr>
+                        <td class="text-muted small">@log.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@(log.User?.FullName ?? log.UserEmail ?? "System")</td>
+                        <td><span class="badge bg-dark-subtle text-dark border">@log.Action</span></td>
+                        <td>@log.EntityName #@log.EntityId</td>
+                        <td class="small text-truncate" style="max-width: 320px;">@log.Details</td>
+                        <td class="small text-muted font-monospace">@(log.IpAddress ?? "Local")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const roleLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UsersByRole.Keys));
+        const roleValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.UsersByRole.Values));
+
+        const ctx = document.getElementById('rolesChart').getContext('2d');
+        const rolesChartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: roleLabels,
+                datasets: [{
+                    data: roleValues,
+                    backgroundColor: ['#17243A', '#2563EB', '#16A34A', '#F59E0B'],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: '68%',
+                plugins: {
+                    legend: {
+                        display: false // Neatly arranged in custom HTML 2x2 grid above
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.label + ': ' + context.raw + ' user' + (context.raw > 1 ? 's' : '');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        function toggleRoleSlice(roleName, element) {
+            const idx = roleLabels.indexOf(roleName);
+            if (idx !== -1) {
+                rolesChartInstance.toggleDataVisibility(idx);
+                rolesChartInstance.update();
+                const isVisible = rolesChartInstance.getDataVisibility(idx);
+                element.classList.toggle('legend-item-disabled', !isVisible);
+            }
+        }
+
+        function highlightRoleSlice(roleName) {
+            const idx = roleLabels.indexOf(roleName);
+            if (idx !== -1 && rolesChartInstance.getDataVisibility(idx)) {
+                rolesChartInstance.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                rolesChartInstance.tooltip.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                rolesChartInstance.update();
+            }
+        }
+
+        function unhighlightRoleSlice() {
+            rolesChartInstance.setActiveElements([]);
+            rolesChartInstance.tooltip.setActiveElements([]);
+            rolesChartInstance.update();
+        }
+    </script>
+}

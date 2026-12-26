@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="container py-5 text-center">
+    <div style="max-width: 500px; margin: 0 auto;">
+        <div class="mb-3 text-danger">
+            <i class="bi bi-shield-slash fs-1" style="font-size: 4rem !important;"></i>
+        </div>
+        <h2 class="fw-bold text-dark mb-2">Access Denied (403)</h2>
+        <p class="text-muted mb-4">
+            You do not have the required role permissions to access this security module. Role-based access control (RBAC) enforces strict separation of duties between System Administrators, SOC Leads, Incident Analysts, and Security Officers.
+        </p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-soc-primary">
+            <i class="bi bi-arrow-left me-1"></i> Return to Authorized Dashboard
+        </a>
+    </div>
+</div>

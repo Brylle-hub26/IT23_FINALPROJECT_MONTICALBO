@@ -1,0 +1,112 @@
+@model IT23_FINALPROJECT_MONTICALBO.Services.SecurityAnalyticsReport
+@{
+    ViewData["Title"] = "Executive Security Incident Report";
+    Layout = null; // Clean standalone printable layout
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>SOCdesk Executive Security Report - @DateTime.UtcNow.ToString("yyyy-MM-dd")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #1E293B; background: #fff; padding: 2rem; }
+        .report-header { border-bottom: 2px solid #17243A; padding-bottom: 1rem; margin-bottom: 2rem; }
+        .report-title { font-size: 1.6rem; font-weight: 700; color: #17243A; }
+        .meta-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+        table { font-size: 0.85rem; }
+        th { background: #F1F5F9 !important; font-size: 0.75rem; text-transform: uppercase; }
+        @@media print {
+            .no-print { display: none !important; }
+            body { padding: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="no-print mb-4 d-flex justify-content-between align-items-center">
+        <a href="javascript:window.history.back()" class="btn btn-secondary btn-sm">&larr; Return to Reports</a>
+        <button onclick="window.print()" class="btn btn-primary btn-sm">Print / Save as PDF</button>
+    </div>
+
+    <div class="report-header d-flex justify-content-between align-items-center">
+        <div>
+            <div class="report-title">SOCdesk Incident Operations Report</div>
+            <div class="text-muted small">Information Security Operations Center (SOC) Case Management System</div>
+        </div>
+        <div class="text-end text-muted small">
+            <div>Report Date: @DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm UTC")</div>
+            <div>Classification: RESTRICTED / INTERNAL</div>
+        </div>
+    </div>
+
+    <!-- Executive Summary Box -->
+    <div class="meta-box">
+        <div class="row text-center">
+            <div class="col-3">
+                <div class="fw-bold fs-4 text-primary">@Model.TotalAlerts</div>
+                <div class="small text-muted text-uppercase">Total Alerts</div>
+            </div>
+            <div class="col-3">
+                <div class="fw-bold fs-4 text-dark">@Model.TotalCases</div>
+                <div class="small text-muted text-uppercase">Total Cases</div>
+            </div>
+            <div class="col-3">
+                <div class="fw-bold fs-4 text-success">@Model.SlaComplianceRate%</div>
+                <div class="small text-muted text-uppercase">SLA Compliance</div>
+            </div>
+            <div class="col-3">
+                <div class="fw-bold fs-4 text-danger">@Model.SlaBreachedCases</div>
+                <div class="small text-muted text-uppercase">SLA Breached</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Incident Cases Table -->
+    <h5 class="fw-bold mb-3">Security Incident Cases Summary</h5>
+    <table class="table table-bordered table-sm mb-5">
+        <thead>
+            <tr>
+                <th>Case Number</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Assigned Analyst</th>
+                <th>Created (UTC)</th>
+                <th>SLA Deadline (UTC)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in Model.FilteredCases)
+            {
+                var isBreached = c.SlaTrackings.Any(t => t.IsBreached) ||
+                    (c.SlaDeadlineUtc.HasValue && c.Status != IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed && DateTime.UtcNow > c.SlaDeadlineUtc.Value);
+                <tr>
+                    <td class="fw-bold font-monospace">@c.CaseNumber</td>
+                    <td>@c.Title</td>
+                    <td>@c.Category</td>
+                    <td>@c.Severity</td>
+                    <td>@c.Status</td>
+                    <td>@(c.AssignedAnalyst?.FullName ?? "Unassigned")</td>
+                    <td class="font-monospace small">@c.DateCreated.ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="font-monospace small @(isBreached ? "text-danger fw-bold" : "")">
+                        @(c.SlaDeadlineUtc?.ToString("yyyy-MM-dd HH:mm") ?? "N/A")
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- Sign-off Block -->
+    <div class="row pt-5 mt-5 border-top">
+        <div class="col-6">
+            <div class="mb-4">Prepared by: ____________________________________</div>
+            <div class="small text-muted">SOC Incident Response Analyst</div>
+        </div>
+        <div class="col-6 text-end">
+            <div class="mb-4">Approved by: ____________________________________</div>
+            <div class="small text-muted">Lead Security Operations Specialist / CISO</div>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,77 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.CreateCaseViewModel
+@{
+    ViewData["Title"] = "Create Incident Case";
+}
+
+<div class="container-fluid" style="max-width: 750px;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Create Security Case</h1>
+            <p class="page-subtitle">Open a new incident investigation record with phase tracking and SLA limits.</p>
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-body p-4">
+            <form asp-action="Create" method="post">
+                <input type="hidden" asp-for="RelatedAlertId" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label small fw-medium"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g. Active Ransomware Deployment on File Server" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label small fw-medium"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Detailed investigation notes, scope of compromise, and affected systems..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Category" class="form-label small fw-medium"></label>
+                        <select asp-for="Category" class="form-select">
+                            @foreach (var cat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Category" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Severity" class="form-label small fw-medium"></label>
+                        <select asp-for="Severity" class="form-select">
+                            @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                            {
+                                <option value="@sev">@sev</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Severity" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="AssignedAnalystId" class="form-label small fw-medium"></label>
+                    <select asp-for="AssignedAnalystId" class="form-select">
+                        <option value="">-- Leave Unassigned for Now --</option>
+                        @foreach (var analyst in Model.Analysts)
+                        {
+                            <option value="@analyst.Id">@analyst.FullName (@analyst.RoleTitle ?? "Analyst")</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-soc-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-soc-primary">Create Security Case</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

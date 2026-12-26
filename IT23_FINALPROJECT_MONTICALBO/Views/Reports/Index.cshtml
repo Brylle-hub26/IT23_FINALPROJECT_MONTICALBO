@@ -1,0 +1,294 @@
+@model IT23_FINALPROJECT_MONTICALBO.Services.SecurityAnalyticsReport
+@{
+    ViewData["Title"] = "Security Reports & Analytics";
+    var filter = ViewBag.Filter as IT23_FINALPROJECT_MONTICALBO.Services.ReportFilterModel ?? new IT23_FINALPROJECT_MONTICALBO.Services.ReportFilterModel();
+    var analysts = ViewBag.Analysts as List<IT23_FINALPROJECT_MONTICALBO.Models.ApplicationUser> ?? new List<IT23_FINALPROJECT_MONTICALBO.Models.ApplicationUser>();
+    var canExport = User.IsInRole("Administrator") || User.IsInRole("System Administrator") || User.IsInRole("IT Security Officer");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Security Reports & Incident Analytics</h1>
+        <p class="page-subtitle">Aggregated threat intelligence, response metrics, and formal reporting exports.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Print"
+           asp-route-fromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+           asp-route-toDate="@filter.ToDate?.ToString("yyyy-MM-dd")"
+           asp-route-category="@filter.Category"
+           asp-route-severity="@filter.Severity"
+           asp-route-analystId="@filter.AnalystId"
+           target="_blank" class="btn btn-soc-secondary">
+            <i class="bi bi-printer me-1"></i> Printable Report
+        </a>
+        @if (canExport)
+        {
+            <div class="dropdown">
+                <button class="btn btn-soc-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li>
+                        <a class="dropdown-item" asp-action="ExportCasesPdf"
+                           asp-route-fromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-category="@filter.Category"
+                           asp-route-severity="@filter.Severity"
+                           asp-route-analystId="@filter.AnalystId">
+                            <i class="bi bi-file-earmark-pdf me-2 text-primary"></i> Export Cases PDF
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" asp-action="ExportAlertsPdf"
+                           asp-route-fromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-category="@filter.Category"
+                           asp-route-severity="@filter.Severity">
+                            <i class="bi bi-file-earmark-pdf me-2 text-success"></i> Export Alerts PDF
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item text-danger" asp-action="ExportSlaPdf"
+                           asp-route-fromDate="@filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-toDate="@filter.ToDate?.ToString("yyyy-MM-dd")">
+                            <i class="bi bi-alarm me-2"></i> Export SLA Breaches PDF
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Filter Criteria Bar -->
+<div class="soc-card mb-4">
+    <div class="soc-card-body p-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">From Date</label>
+                <input type="date" name="FromDate" value="@filter.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">To Date</label>
+                <input type="date" name="ToDate" value="@filter.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Category</label>
+                <select name="Category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach (var c in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                    {
+                        <option value="@c" selected="@(filter.Category == c)">@c</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Severity</label>
+                <select name="Severity" class="form-select form-select-sm">
+                    <option value="">All Severities</option>
+                    @foreach (var s in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                    {
+                        <option value="@s" selected="@(filter.Severity == s)">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted mb-1">Analyst</label>
+                <select name="AnalystId" class="form-select form-select-sm">
+                    <option value="">All Analysts</option>
+                    @foreach (var a in analysts)
+                    {
+                        <option value="@a.Id" selected="@(filter.AnalystId == a.Id)">@a.FullName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1 align-self-end">
+                <button type="submit" class="btn btn-soc-primary btn-sm flex-grow-1">Apply Filters</button>
+                <a asp-action="Index" class="btn btn-soc-secondary btn-sm"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Clickable Summary Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Alerts" asp-action="Index" class="stat-card-link" title="Click to view alerts">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Security Alerts</span>
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-bell-fill"></i></div>
+                </div>
+                <div class="stat-value">@Model.TotalAlerts</div>
+                <div class="stat-meta">In selected period &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" class="stat-card-link" title="Click to view incident cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Incident Cases</span>
+                    <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-folder-fill"></i></div>
+                </div>
+                <div class="stat-value">@Model.TotalCases</div>
+                <div class="stat-meta">@Model.OpenCases open / @Model.ClosedCases closed &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Sla" asp-action="Index" class="stat-card-link" title="Click to view SLA monitoring">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">SLA Compliance Rate</span>
+                    <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                </div>
+                <div class="stat-value text-success">@Model.SlaComplianceRate%</div>
+                <div class="stat-meta">Within response deadline &rarr;</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Sla" asp-action="Index" class="stat-card-link" title="Click to view breached cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">SLA Breaches</span>
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-alarm-fill"></i></div>
+                </div>
+                <div class="stat-value text-danger">@Model.SlaBreachedCases</div>
+                <div class="stat-meta">Exceeded deadline &rarr;</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Visual Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">Incidents by Severity</h3>
+            </div>
+            <div class="soc-card-body d-flex align-items-center justify-content-center">
+                <div style="max-width: 280px; width: 100%;">
+                    <canvas id="reportSevChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">Monthly Incident Trends</h3>
+            </div>
+            <div class="soc-card-body d-flex align-items-center justify-content-center">
+                <div style="width: 100%; height: 230px;">
+                    <canvas id="reportTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Case Records Table -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <h3 class="soc-card-title">Incident Cases Ledger (@Model.FilteredCases.Count)</h3>
+    </div>
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Case #</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Assigned Analyst</th>
+                    <th>Date Created</th>
+                    <th>SLA Target</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.FilteredCases)
+                {
+                    var isBreached = c.SlaTrackings.Any(t => t.IsBreached) ||
+                        (c.SlaDeadlineUtc.HasValue && c.Status != IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed && DateTime.UtcNow > c.SlaDeadlineUtc.Value);
+                    <tr>
+                        <td>
+                            <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-semibold text-primary text-decoration-none">
+                                @c.CaseNumber
+                            </a>
+                        </td>
+                        <td class="small text-truncate" style="max-width: 220px;">@c.Title</td>
+                        <td><span class="badge bg-light text-dark border">@c.Category</span></td>
+                        <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                        <td><span class="badge bg-secondary-subtle text-secondary border">@c.Status</span></td>
+                        <td class="small">@(c.AssignedAnalyst?.FullName ?? "Unassigned")</td>
+                        <td class="small text-muted">@c.DateCreated.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>
+                            @if (isBreached)
+                            {
+                                <span class="badge badge-sla-breached">BREACHED</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-sla-ok">MET</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const sevLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CasesBySeverity.Keys));
+        const sevValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.CasesBySeverity.Values));
+
+        new Chart(document.getElementById('reportSevChart'), {
+            type: 'doughnut',
+            data: {
+                labels: sevLabels,
+                datasets: [{
+                    data: sevValues,
+                    backgroundColor: ['#DC2626', '#EA580C', '#D97706', '#2563EB'],
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncidentTrends.Keys));
+        const trendValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncidentTrends.Values));
+
+        new Chart(document.getElementById('reportTrendChart'), {
+            type: 'line',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Incidents per Month',
+                    data: trendValues,
+                    borderColor: '#2563EB',
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    fill: true,
+                    tension: 0.2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } }
+                }
+            }
+        });
+    </script>
+}

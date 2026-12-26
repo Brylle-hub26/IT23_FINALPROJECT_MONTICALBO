@@ -1,0 +1,128 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.LoginWith2faViewModel
+@{
+    ViewData["Title"] = "Two-Factor Verification";
+    Layout = "_Layout";
+}
+
+<div class="auth-container">
+    <div class="auth-bg-grid"></div>
+    <div class="auth-bg-orb auth-bg-orb-1"></div>
+    <div class="auth-bg-orb auth-bg-orb-2"></div>
+    <div class="auth-bg-orb auth-bg-orb-3"></div>
+    <svg class="auth-bg-topology" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <g class="auth-radar-ring" style="transform-origin: 720px 450px;">
+            <circle cx="720" cy="450" r="390" fill="none" stroke="rgba(96, 165, 250, 0.14)" stroke-width="1" stroke-dasharray="8 12" />
+            <circle cx="720" cy="450" r="540" fill="none" stroke="rgba(56, 189, 248, 0.10)" stroke-width="1" stroke-dasharray="4 16" />
+        </g>
+    </svg>
+
+    <div class="auth-split-card">
+        <!-- Left Section -->
+        <div class="auth-brand-panel">
+            <div class="auth-brand-content">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="auth-logo-shield">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-4 fw-bold tracking-tight text-white">SOCdesk</span>
+                            <span class="badge bg-success bg-opacity-25 text-info border border-info border-opacity-25" style="font-size: 0.65rem;">MFA ACTIVE</span>
+                        </div>
+                        <div class="text-white-50" style="font-size: 0.78rem;">Multi-Factor Security Checkpoint</div>
+                    </div>
+                </div>
+
+                <h2 class="fw-bold text-white mb-3" style="font-size: 1.65rem; line-height: 1.25;">
+                    Authenticator Verification Required
+                </h2>
+                <p class="text-white-50 small mb-4" style="line-height: 1.65;">
+                    Your SOC account is protected with Time-Based One-Time Password (TOTP) authentication. Enter the rotating 6-digit security token from your mobile authenticator app to complete sign in.
+                </p>
+
+                <div class="auth-brand-features d-flex flex-column gap-3 mt-2">
+                    <div class="auth-feature-tile">
+                        <div class="auth-feature-icon">
+                            <i class="bi bi-phone-vibrate"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-white small">Google / Microsoft Authenticator</div>
+                            <div class="text-white-50" style="font-size: 0.74rem;">Supports any RFC 6238 compliant TOTP app</div>
+                        </div>
+                    </div>
+                    <div class="auth-feature-tile">
+                        <div class="auth-feature-icon">
+                            <i class="bi bi-journal-check"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-white small">Audited Access Control</div>
+                            <div class="text-white-50" style="font-size: 0.74rem;">Every 2FA verification event is logged to System Audit Trail</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-brand-content pt-4 mt-4 border-top border-white border-opacity-10 d-flex align-items-center justify-content-between text-white-50" style="font-size: 0.74rem;">
+                <span><i class="bi bi-shield-check text-success me-1"></i> Zero-Trust Session Gate</span>
+                <span>TOTP SHA-1 / 30s</span>
+            </div>
+        </div>
+
+        <!-- Right Section -->
+        <div class="auth-form-panel">
+            <div class="mb-4">
+                <span class="badge bg-success-subtle text-success border border-success-subtle mb-2 px-2 py-1" style="font-size: 0.7rem;">
+                    <i class="bi bi-qr-code-scan me-1"></i> Step 2 of 2
+                </span>
+                <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Enter 2FA Code</h3>
+                <p class="text-muted small mb-0">Open your authenticator app and enter the 6-digit code for <strong>SOCdesk</strong>.</p>
+            </div>
+
+            <form asp-action="LoginWith2fa" method="post" novalidate>
+                <input type="hidden" asp-for="RememberMe" />
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3 border-0"></div>
+
+                <div class="mb-3">
+                    <label asp-for="TwoFactorCode" class="form-label small fw-semibold text-secondary"></label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-light border-end-0 text-primary"><i class="bi bi-123"></i></span>
+                        <input asp-for="TwoFactorCode"
+                               class="form-control border-start-0 font-monospace fw-bold text-center"
+                               style="letter-spacing: 0.35em; font-size: 1.25rem;"
+                               autocomplete="one-time-code"
+                               inputmode="numeric"
+                               maxlength="7"
+                               placeholder="000000"
+                               autofocus />
+                    </div>
+                    <span asp-validation-for="TwoFactorCode" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="form-check">
+                        <input asp-for="RememberMachine" class="form-check-input" />
+                        <label asp-for="RememberMachine" class="form-check-label small text-muted"></label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-soc-primary w-100 py-2 fw-semibold mb-3" style="border-radius: 10px;">
+                    <i class="bi bi-shield-check me-1"></i> Verify &amp; Sign In
+                </button>
+            </form>
+
+            <div class="border-top pt-3 mt-2 d-flex flex-column gap-2 text-center">
+                <a asp-action="LoginWithRecoveryCode" asp-route-returnUrl="@Model.ReturnUrl" class="small text-decoration-none fw-medium">
+                    <i class="bi bi-key me-1"></i> Lost your authenticator device? Use a recovery code
+                </a>
+                <a asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl" class="small text-muted text-decoration-none">
+                    <i class="bi bi-arrow-left me-1"></i> Back to Login
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

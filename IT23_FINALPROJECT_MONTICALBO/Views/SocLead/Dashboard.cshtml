@@ -1,0 +1,307 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.SocLeadDashboardViewModel
+@{
+    ViewData["Title"] = "SOC Lead Command Center";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title d-flex align-items-center gap-2">
+            <span>SOC Lead Command Center</span>
+            <span class="badge bg-primary-subtle text-primary border" style="font-size: 0.75rem;">LIVE OPERATIONS</span>
+        </h1>
+        <p class="page-subtitle">Security alert triage, incident response supervision, analyst workloads, and closure approvals.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form asp-controller="Alerts" asp-action="ImportWazuh" method="post" class="d-inline">
+            <button type="submit" class="btn btn-soc-primary">
+                <i class="bi bi-cloud-arrow-down me-1"></i> Ingest Wazuh Alerts
+            </button>
+        </form>
+        <a asp-controller="Cases" asp-action="Create" class="btn btn-soc-secondary">
+            <i class="bi bi-plus-circle me-1"></i> New Incident Case
+        </a>
+    </div>
+</div>
+
+<!-- 6 Clickable Stat Cards with Contextual Micro-Badges -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Alerts" asp-action="Index" class="stat-card-link" title="Click to view all alerts">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Alerts</span>
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-bell-fill"></i></div>
+                </div>
+                <div class="stat-value">@Model.TotalAlerts</div>
+                <div class="stat-meta">
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">SIEM Feed</span> View All &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="Open" class="stat-card-link" title="Click to view open cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Open Queue</span>
+                    <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-folder-fill"></i></div>
+                </div>
+                <div class="stat-value text-info">@Model.OpenCases</div>
+                <div class="stat-meta">
+                    <span class="badge bg-info-subtle text-info" style="font-size: 0.7rem;">Triage</span> Pending &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="InProgress" class="stat-card-link" title="Click to view in-progress cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">In Progress</span>
+                    <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-gear-wide-connected"></i></div>
+                </div>
+                <div class="stat-value text-warning">@Model.InProgressCases</div>
+                <div class="stat-meta">
+                    <span class="badge bg-warning-subtle text-warning" style="font-size: 0.7rem;">Active</span> Investigating &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="Closed" class="stat-card-link" title="Click to view resolved cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Resolved</span>
+                    <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                </div>
+                <div class="stat-value text-success">@Model.ClosedCases</div>
+                <div class="stat-meta">
+                    <span class="badge bg-success-subtle text-success" style="font-size: 0.7rem;">Closed</span> View Ledger &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Cases" asp-action="Index" asp-route-severity="Critical" class="stat-card-link" title="Click to view critical and high severity cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Crit / High</span>
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-exclamation-octagon-fill"></i></div>
+                </div>
+                <div class="stat-value text-danger">@Model.CriticalAndHighCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-danger-subtle text-danger" style="font-size: 0.7rem;">High Priority</span> Focus &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-2">
+        <a asp-controller="Sla" asp-action="Index" class="stat-card-link" title="Click to view SLA breached cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">SLA Breached</span>
+                    <div class="stat-icon bg-danger text-white"><i class="bi bi-alarm-fill"></i></div>
+                </div>
+                <div class="stat-value text-danger">@Model.SlaBreachedCount</div>
+                <div class="stat-meta">
+                    <span class="badge badge-sla-breached" style="font-size: 0.7rem;">Overdue</span> Monitor &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Pending Approvals & Workload Distribution -->
+<div class="row g-4 mb-4">
+    <!-- Pending Closure Approvals -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-shield-check text-warning"></i>
+                    <span>Closure Approvals Queue (@Model.PendingApprovalCases.Count)</span>
+                </h3>
+            </div>
+            <div class="table-responsive">
+                <table class="soc-table">
+                    <thead>
+                        <tr>
+                            <th>Case #</th>
+                            <th>Severity</th>
+                            <th>Assigned Analyst</th>
+                            <th class="text-end">Approval Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.PendingApprovalCases.Any())
+                        {
+                            foreach (var c in Model.PendingApprovalCases)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-bold text-primary text-decoration-none">
+                                            @c.CaseNumber
+                                        </a>
+                                        <div class="small text-muted text-truncate" style="max-width: 180px;">@c.Title</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span>
+                                    </td>
+                                    <td class="small">@(c.AssignedAnalyst?.FullName ?? "Unassigned")</td>
+                                    <td class="text-end">
+                                        <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="btn btn-soc-primary btn-sm">
+                                            <i class="bi bi-search me-1"></i> Review & Sign Off
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-check2-circle text-success fs-3 d-block mb-1"></i>
+                                    All submitted cases have been reviewed. Queue is clear.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analyst Workload Chart -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-bar-chart-fill text-primary"></i>
+                    <span>Analyst Workload Distribution</span>
+                </h3>
+            </div>
+            <div class="soc-card-body d-flex align-items-center justify-content-center">
+                <div style="width: 100%; height: 230px;">
+                    <canvas id="analystWorkloadChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Security Cases & Live Incident Feed -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="soc-card mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-folder2-open text-primary"></i>
+                    <span>Recent Security Cases</span>
+                </h3>
+                <a asp-controller="Cases" asp-action="Index" class="btn btn-link btn-sm p-0 text-decoration-none">View Full Case Roster &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="soc-table">
+                    <thead>
+                        <tr>
+                            <th>Case #</th>
+                            <th>Incident Title</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Phase</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.RecentCases)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-bold text-primary text-decoration-none">
+                                        @c.CaseNumber
+                                    </a>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark text-truncate" style="max-width: 220px;">@c.Title</div>
+                                    <div class="small text-muted">@(c.AssignedAnalyst?.FullName ?? "Unassigned")</div>
+                                </td>
+                                <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                                <td><span class="badge bg-secondary-subtle text-secondary border">@c.Status</span></td>
+                                <td><span class="badge bg-primary-subtle text-primary border">@c.CurrentPhase</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="soc-card mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-activity text-danger"></i>
+                    <span>Incident Response Stream</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                <ul class="timeline-list">
+                    @foreach (var h in Model.RecentActivities)
+                    {
+                        <li class="timeline-item">
+                            <div class="timeline-indicator"></div>
+                            <div class="timeline-title d-flex align-items-center gap-1">
+                                <span class="badge bg-light text-dark border font-monospace">@h.Case?.CaseNumber</span>
+                                <span>@h.ActivityType</span>
+                            </div>
+                            <div class="timeline-meta font-monospace">@h.TimestampUtc.ToString("MMM dd, HH:mm UTC") &bull; @(h.User?.FullName ?? "System")</div>
+                            <div class="timeline-content">@h.Description</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const workloadLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AnalystWorkload.Keys));
+        const workloadValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.AnalystWorkload.Values));
+
+        const ctx = document.getElementById('analystWorkloadChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: workloadLabels.length > 0 ? workloadLabels : ['No active assigned cases'],
+                datasets: [{
+                    label: 'Active Incident Cases',
+                    data: workloadValues.length > 0 ? workloadValues : [0],
+                    backgroundColor: 'rgba(37, 99, 235, 0.85)',
+                    hoverBackgroundColor: '#1D4ED8',
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0F172A',
+                        padding: 10,
+                        titleFont: { family: 'Inter', weight: 'bold' }
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 },
+                        grid: { color: '#F1F5F9' }
+                    }
+                }
+            }
+        });
+    </script>
+}

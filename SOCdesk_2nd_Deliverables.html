@@ -1,0 +1,704 @@
+﻿<!DOCTYPE html>
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+    <meta charset="utf-8">
+    <title>Security Functions and Network Layout - 2nd Deliverables</title>
+    <style>
+        body {
+            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
+            font-size: 11pt;
+            line-height: 1.45;
+            color: #1e293b;
+            margin: 35px;
+        }
+        h1 {
+            font-size: 16pt;
+            color: #0f172a;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+        .subtitle {
+            font-size: 11pt;
+            text-align: center;
+            color: #475569;
+            margin-bottom: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 9px 12px;
+            text-align: left;
+            vertical-align: top;
+            font-size: 10pt;
+        }
+        th {
+            background-color: #f1f5f9;
+            font-weight: bold;
+            color: #0f172a;
+        }
+        .meta-table td, .meta-table th {
+            border: 1.5px solid #64748b;
+        }
+        .section-header {
+            background-color: #1e293b;
+            color: #ffffff;
+            font-size: 11pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .sub-table th {
+            background-color: #0284c7;
+            color: #ffffff;
+            font-size: 9.5pt;
+        }
+        ul {
+            margin: 4px 0 6px 0;
+            padding-left: 22px;
+        }
+        li {
+            margin-bottom: 4px;
+        }
+        .ascii-art {
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 8.5pt;
+            background-color: #0f172a;
+            color: #38bdf8;
+            padding: 14px;
+            border-radius: 4px;
+            white-space: pre;
+            line-height: 1.25;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+        .flow-card {
+            background: #f8fafc;
+            border-left: 4px solid #2563eb;
+            border-top: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+        }
+        .flow-title {
+            font-weight: bold;
+            color: #1d4ed8;
+            font-size: 10.5pt;
+        }
+        .signature-box {
+            margin-top: 30px;
+            page-break-inside: avoid;
+        }
+        .sig-line {
+            border-bottom: 1px solid #334155;
+            width: 260px;
+            display: inline-block;
+            margin-top: 35px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            font-size: 8.5pt;
+            font-weight: bold;
+            border-radius: 3px;
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+        .badge-crit { background: #fee2e2; color: #991b1b; }
+        .badge-high { background: #ffedd5; color: #9a3412; }
+        .badge-med { background: #fef9c3; color: #854d0e; }
+        .badge-low { background: #dcfce7; color: #166534; }
+        .callout-box {
+            background-color: #eff6ff;
+            border-left: 4px solid #0284c7;
+            padding: 10px 14px;
+            margin: 10px 0;
+            border-radius: 0 4px 4px 0;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Security Functions and Network Layout &ndash; 2nd Deliverables</h1>
+    <div class="subtitle">IT23: System Administration and Maintenance &bull; Deliverable Specification</div>
+
+    <!-- METADATA TABLE -->
+    <table class="meta-table">
+        <tr>
+            <th style="width: 28%;">NAME</th>
+            <td style="width: 72%;"><strong>BRYLLE MONTICALBO</strong></td>
+        </tr>
+        <tr>
+            <th>PROJECT TITLE (specific)</th>
+            <td><strong>SOCdesk: A Web-Based Security Operations Center (SOC) Case Management System with Wazuh SIEM Integration and SLA Monitoring</strong></td>
+        </tr>
+        <tr>
+            <th>SUBJECT:<br>CODE:<br>TIME:</th>
+            <td>
+                System Administration and Maintenance &ndash; IT23/L<br>
+                <strong>5978</strong><br>
+                <strong>8:00AM &ndash; 10:00AM</strong>
+            </td>
+        </tr>
+        <tr>
+            <th>PROJECT NAME</th>
+            <td><strong>#35 SOC Case Management System</strong></td>
+        </tr>
+    </table>
+
+    <!-- PROJECT OVERVIEW -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">Project Overview</th>
+        </tr>
+        <tr>
+            <td style="width: 28%;"><strong>Project Description, Purpose & Scope</strong></td>
+            <td style="width: 72%;">
+                <strong>SOCdesk</strong> is an enterprise-grade, web-based Security Operations Center (SOC) case management and incident response coordination system developed for IT security departments. The platform bridges the operational gap between threat detection sensors and human analysts by ingesting security telemetry from the <strong>Wazuh SIEM REST API</strong>, managing structured investigation cases under the <strong>NIST SP 800-61 Computer Security Incident Handling Guide</strong> lifecycle, enforcing strict <strong>Service Level Agreement (SLA)</strong> response windows per severity, safeguarding forensic digital evidence using <strong>SHA-256 cryptographic hashing</strong>, and generating immutable audit trails and compliance reports.<br><br>
+                <strong>Purpose:</strong> To replace disorganized email chains, unmonitored ticket queues, and fragmented spreadsheets with a centralized, automated SOC workflow engine that guarantees rapid incident containment and eliminates alert fatigue.<br><br>
+                <strong>Scope:</strong> Real-time Wazuh SIEM alert polling, automated case assignment, interactive NIST phase progression (Triage &rarr; Containment &rarr; Eradication &rarr; Recovery &rarr; Closure), SLA countdown monitoring, SHA-256 evidence vault, four-tier role-based access control (RBAC), and executive audit logging.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Identified Real-World Cyberattack & Citation</strong></td>
+            <td>
+                <strong>Target Corporation Data Breach (2013)</strong><br>
+                <em>Relevance to Proposed System:</em> This historic incident represents the quintessential real-world breakdown of SOC alert triage and incident case escalation. Security sensors triggered critical alerts, but Target&rsquo;s SOC personnel failed to triage, escalate, or open an incident case within an SLA window.<br><br>
+                <strong>Credible Sources & Citations:</strong><br>
+                1. U.S. Senate Committee on Commerce, Science, and Transportation (2014). <em>A &ldquo;Kill Chain&rdquo; Analysis of the 2013 Target Data Breach</em>. Majority Staff Report, 113th Congress, 2nd Session. Official Document: <a href="https://www.commerce.senate.gov/services/files/24d3c229-4f2f-405d-b8db-a3a67f183886">commerce.senate.gov/files/target-breach-report</a><br>
+                2. Riley, M., Elgin, B., Lawrence, D., & Matlack, C. (2014). <em>Missed Alarms and 40 Million Stolen Credit Card Numbers: How Target Blew It</em>. Bloomberg Businessweek.<br>
+                3. Verizon Enterprise Solutions (2014). <em>Data Breach Investigations Report (DBIR) &ndash; POS Memory Scraping Analysis</em>.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Distinction: Verified Facts vs. Proposed System Features</strong><br><small style="color: #64748b;">(Required: Distinguish verified facts from proposed system features)</small></td>
+            <td>
+                <div class="callout-box">
+                    <strong>Critical Distinction:</strong> The table below rigorously contrasts the <em>empirically verified historical facts</em> of the 2013 Target intrusion against the <em>engineered software features</em> of the proposed <strong>SOCdesk</strong> system.
+                </div>
+                <table class="sub-table" style="margin-top: 8px; margin-bottom: 4px;">
+                    <tr>
+                        <th style="width: 22%;">Operational Dimension</th>
+                        <th style="width: 39%;">Verified Historical Facts<br>(Target Corporation Breach 2013)</th>
+                        <th style="width: 39%;">Proposed System Features<br>(SOCdesk Case Management System)</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Alert Ingestion & Triage</strong></td>
+                        <td>FireEye security sensors generated verified intrusion alerts detecting POS malware (<code>BMSPS.exe</code>) on Nov 30, 2013. However, alerts were sent via unmanaged email notifications and sat neglected for over two weeks.</td>
+                        <td><strong>Automated Wazuh SIEM REST Ingestion:</strong> Security alerts are ingested directly from Wazuh into active, structured case tickets, eliminating unmonitored email chains and alert neglect.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Response Deadlines & SLAs</strong></td>
+                        <td>Target operated without automated response SLAs or countdown deadlines. Analysts experienced alert fatigue and lacked binding timeframes to act on critical alerts.</td>
+                        <td><strong>Enforced Dynamic SLA Countdown Timers:</strong> Real-time countdown clocks calibrated by severity (<span class="badge badge-crit">Critical: 2h</span>, <span class="badge badge-high">High: 4h</span>, <span class="badge badge-med">Med: 8h</span>, <span class="badge badge-low">Low: 24h</span>) with visual breach warnings.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Incident Containment Workflow</strong></td>
+                        <td>No mandatory containment workflow existed. Attackers maintained lateral access and exfiltrated payment data for weeks until external federal law enforcement intervened.</td>
+                        <td><strong>NIST SP 800-61 Phase Gating:</strong> Enforces mandatory Containment (host isolation, account suspension) before the incident can progress to Eradication or Resolution.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Closure Authorization</strong></td>
+                        <td>Alerts were informally dismissed or bypassed without supervisory oversight or multi-tier review.</td>
+                        <td><strong>Role-Based Dual Authorization:</strong> High-severity cases cannot be closed unilaterally; closure mandates resolution sign-off by a SOC Analyst and verification by an IT Security Officer.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Forensic Evidence Integrity</strong></td>
+                        <td>Telemetry and logs were scattered across distributed servers without centralized, cryptographically verified chain of custody.</td>
+                        <td><strong>SHA-256 Cryptographic Evidence Vault:</strong> System automatically calculates SHA-256 hashes for all uploaded evidence (memory dumps, pcap logs) to ensure legal integrity.</td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Objectives: (as is)</strong></td>
+            <td>
+                <ul>
+                    <li>Document and analyze selected real-world Cyberattacks.</li>
+                    <li>Identify the attack methods, vulnerabilities, and impact.</li>
+                    <li>Present the incident response and mitigation actions taken.</li>
+                    <li>Derive lessons learned and security recommendation.</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- CASE STUDY BASIS -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">Case Study Basis</th>
+        </tr>
+        <tr>
+            <td style="width: 28%;"><strong>Real-world incident</strong></td>
+            <td style="width: 72%;">
+                <strong>Name:</strong> Target Corporation Data Breach<br>
+                <strong>Year:</strong> 2013<br>
+                <strong>Affected Organization:</strong> Target Corporation (Minneapolis, Minnesota, USA &ndash; Fortune 50 Retailer)<br>
+                <strong>Credible Source / URL:</strong> U.S. Senate Committee on Commerce, Science, and Transportation (2014). <em>A &ldquo;Kill Chain&rdquo; Analysis of the 2013 Target Data Breach</em>. <a href="https://www.commerce.senate.gov/services/files/24d3c229-4f2f-405d-b8db-a3a67f183886">Senate Committee Official PDF</a>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Attack analysis (own)</strong></td>
+            <td>
+                <ul>
+                    <li><strong>Attack Type:</strong> Third-Party Supply Chain Intrusion, Credential Theft, Internal Lateral Movement, and Point-of-Sale (POS) RAM Scraping Malware.</li>
+                    <li><strong>Entry Point:</strong> Attackers launched a spear-phishing email targeting employees at <em>Fazio Mechanical Services</em> (a third-party HVAC vendor). The email dropped the Citadel Trojan, harvesting vendor credentials used to access Target&rsquo;s vendor billing portal.</li>
+                    <li><strong>Vulnerabilities:</strong>
+                        <ol>
+                            <li>Absence of Multi-Factor Authentication (MFA) on vendor remote portal.</li>
+                            <li>Total absence of network segmentation between the external vendor web portal and Target&rsquo;s internal Point-of-Sale (POS) cardholder data environment (CDE).</li>
+                            <li>Weak Active Directory privilege segregation allowing standard domain credentials to move laterally across retail store LANs.</li>
+                        </ol>
+                    </li>
+                    <li><strong>Impact:</strong> 40 million credit and debit card records stolen; 70 million customer PII records (names, addresses, phone numbers, emails) exposed; over \ million in total breach costs, class-action settlements, and regulatory fines; resignation of Target&rsquo;s CEO and CIO.</li>
+                    <li><strong>Timeline:</strong>
+                        <ul>
+                            <li><em>Sept 2013:</em> HVAC vendor compromised via Citadel phishing.</li>
+                            <li><em>Nov 15, 2013:</em> Attackers authenticated through Target&rsquo;s vendor portal and commenced lateral reconnaissance.</li>
+                            <li><em>Nov 27, 2013:</em> &ldquo;Kaptoxa&rdquo; / BlackPOS memory-scraping malware distributed to thousands of retail cash registers.</li>
+                            <li><em>Nov 30, 2013:</em> Target&rsquo;s FireEye security sensors detected malware staging and fired urgent alert notifications to security teams.</li>
+                            <li><em>Dec 12, 2013:</em> U.S. Secret Service notified Target leadership of massive card dumps online; Target SOC had failed to act on the internal alerts for 14+ days.</li>
+                            <li><em>Dec 15, 2013:</em> Malware eradicated from POS machines; public disclosure made.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Response and lessons learned (own)</strong></td>
+            <td>
+                <ul>
+                    <li><strong>Detection:</strong> Target&rsquo;s detection hardware actually succeeded: FireEye intrusion detection sensors flagged the malicious binary (<code>BMSPS.exe</code>) on POS servers and identified outbound command-and-control (C2) communication. However, detection failed operationally because notifications sent to Minneapolis security personnel were dismissed due to alert fatigue, lack of ticket prioritization, and absence of formal case escalation rules.</li>
+                    <li><strong>Containment:</strong> Critically delayed by nearly three weeks. The organization possessed no automated or semi-automated host quarantine mechanisms, allowing exfiltration staging servers to run uninterrupted until external federal law enforcement intervened.</li>
+                    <li><strong>Recovery:</strong> Involved physical and remote re-imaging of over 40,000 cash registers nationwide, enterprise-wide password resets, complete segregation of the Cardholder Data Environment (CDE), and implementation of application whitelisting.</li>
+                    <li><strong>Preventive Controls & Lessons Learned:</strong>
+                        <ol>
+                            <li><em>Never rely on passive email alerts:</em> Security telemetry must automatically populate an authoritative, trackable case management system.</li>
+                            <li><em>Enforce strict Service Level Agreements (SLAs):</em> High-severity alerts must have binding countdown clocks that escalate automatically if unattended.</li>
+                            <li><em>Phase-gate Incident Response:</em> Incidents must strictly follow standardized NIST SP 800-61 stages with mandatory containment sign-offs.</li>
+                            <li><em>Dual Authorization:</em> Closing or dismissing a security incident must require review and approval from both an analyst and a supervisory security officer.</li>
+                        </ol>
+                    </li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Project connection (own)</strong></td>
+            <td>
+                The catastrophic failure in the Target breach was not a failure of detection algorithms, but a <strong>total breakdown in SOC case management, triage accountability, and incident response workflow</strong>. <strong>SOCdesk</strong> directly implements the precise technical and procedural controls that were missing in the Target breach:
+                <ul>
+                    <li><strong>Automated Wazuh SIEM Ingestion:</strong> Ingests high-priority alerts (e.g., suspicious binary execution, registry alterations, brute-force attempts) directly via the Wazuh REST API into immutable case tickets, preventing alerts from being overlooked in email inboxes.</li>
+                    <li><strong>Severity-Driven SLA Countdown Timers:</strong> Automatically calculates and displays live countdown timers calibrated to incident severity (Critical: 2 hrs, High: 4 hrs, Medium: 8 hrs, Low: 24 hrs). SLA breaches are highlighted with urgent visual badges and recorded in audit logs.</li>
+                    <li><strong>NIST SP 800-61 Stage Gating:</strong> Enforces an auditable incident workflow: <em>Triage &rarr; Containment &rarr; Eradication &rarr; Recovery &rarr; Closure</em>. The system strictly prohibits skipping or closing an incident until containment actions (such as host isolation or credential revocation) are documented and verified.</li>
+                    <li><strong>Dual Authorization Closure (RBAC):</strong> High-severity incidents cannot be closed unilaterally by a single user. Closure requires formal resolution sign-off by a SOC Analyst and verification by an IT Security Officer.</li>
+                    <li><strong>Forensic Chain of Custody (SHA-256):</strong> Digital evidence (packet captures, memory dumps, malware logs) uploaded during investigation is immediately hashed using SHA-256, guaranteeing cryptographic integrity for compliance audits and legal proceedings.</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- TECHNOLOGIES AND FRAMEWORKS -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">Technologies and Framework</th>
+        </tr>
+        <tr>
+            <th style="width: 28%;">Category</th>
+            <th style="width: 72%;">Tools, Languages &amp; Architectural Specifications</th>
+        </tr>
+        <tr>
+            <td><strong>Programming Languages</strong></td>
+            <td>
+                <ul>
+                    <li><strong>C# (.NET 8 / .NET 10):</strong> Strongly-typed, cross-platform backend language powering business logic, controllers, and cryptographic hashing.</li>
+                    <li><strong>JavaScript (ES6+):</strong> Powers client-side asynchronous operations, interactive Chart.js visualizations, and live UTC clock rendering.</li>
+                    <li><strong>SQL (T-SQL):</strong> Database query language used by Entity Framework Core for relational schema queries, index lookups, and transactional data integrity.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Network Analysis &amp; Security Libraries</strong></td>
+            <td>
+                <ul>
+                    <li><strong>Wazuh SIEM REST API:</strong> Integration client consuming real-time security events, agent telemetry, and intrusion alerts over secure HTTPS.</li>
+                    <li><strong>System.Security.Cryptography:</strong> .NET cryptographic engine computing SHA-256 hashes for uploaded digital forensics and evidence files.</li>
+                    <li><strong>HttpClientFactory:</strong> Resilient HTTP client pipeline managing authentication tokens, request retries, and REST communication with SIEM sensors.</li>
+                    <li><strong>ASP.NET Core Identity:</strong> Cryptographic password hashing (PBKDF2 with HMAC-SHA256), multi-tier role authorization, and secure session management.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Backend Technologies</strong></td>
+            <td>
+                <ul>
+                    <li><strong>ASP.NET Core MVC:</strong> Enterprise web architecture implementing Model-View-Controller separation of concerns, dependency injection, and middleware filters.</li>
+                    <li><strong>Entity Framework Core:</strong> High-performance Object-Relational Mapper (ORM) executing database queries, relational mapping, and automated seeding.</li>
+                    <li><strong>Microsoft SQL Server:</strong> Enterprise relational database management system storing incident cases, SLA configurations, evidence metadata, and audit logs.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Frontend Technologies</strong></td>
+            <td>
+                <ul>
+                    <li><strong>Razor Views (.cshtml):</strong> Server-rendered dynamic HTML templates with strongly-typed view models.</li>
+                    <li><strong>HTML5 / CSS3 &amp; Bootstrap 5:</strong> Responsive, modern SOC dashboard UI with custom dark cybersecurity styling.</li>
+                    <li><strong>Chart.js:</strong> Client-side dynamic data visualization engine rendering interactive donut charts for role distribution and incident status.</li>
+                    <li><strong>FontAwesome Icons:</strong> Visual iconography for security severity tiers, NIST phase markers, and operational status indicators.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Database</strong></td>
+            <td>
+                <ul>
+                    <li><strong>Microsoft SQL Server (LocalDB / Express / Azure SQL):</strong> Relational database engine enforcing foreign key constraints, cascading delete protections, and indexing on incident timestamps and severity levels.</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- DETECTION TECHNIQUES -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">Detection Techniques</th>
+        </tr>
+        <tr>
+            <th style="width: 28%;">Technique Category</th>
+            <th style="width: 72%;">Technical Mechanism, Trigger Condition &amp; Wazuh SIEM Mapping</th>
+        </tr>
+        <tr>
+            <td><strong>1. Brute-Force &amp; Credential Stuffing Detection</strong></td>
+            <td>
+                <strong>Mechanism:</strong> Analyzes authentication log telemetry across Windows Event Logs (Event ID 4625) and Linux PAM/SSH authentication records (<code>/var/log/auth.log</code>).<br>
+                <strong>Trigger:</strong> Detects &ge; 5 consecutive failed authentication attempts targeting the same username or from the same source IP within a 60-second window.<br>
+                <strong>SIEM Mapping:</strong> Wazuh Rule ID <code>5710</code> / <code>5712</code> (SSH brute force) &rarr; Automatically generates a <strong>High</strong> severity incident in SOCdesk with an enforced 4-hour SLA window.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>2. Privilege Escalation &amp; Unauthorized Sudo Execution</strong></td>
+            <td>
+                <strong>Mechanism:</strong> Monitors endpoint audit daemon (<code>auditd</code>) and Windows Security Subsystem (Event ID 4672: Special Privileges Assigned).<br>
+                <strong>Trigger:</strong> Identifies non-whitelisted user accounts executing privileged commands (<code>sudo -i</code>, <code>whoami /priv</code>, or modifying <code>/etc/sudoers</code> or Local Group policies).<br>
+                <strong>SIEM Mapping:</strong> Wazuh Rule ID <code>5402</code> / <code>5403</code> &rarr; Flags anomalous privilege elevation and creates a <strong>Critical</strong> incident with immediate host containment workflow.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>3. Ransomware &amp; Volume Shadow Copy Tampering</strong></td>
+            <td>
+                <strong>Mechanism:</strong> Real-time process monitoring on monitored endpoints inspecting command-line process arguments for anti-forensic commands.<br>
+                <strong>Trigger:</strong> Execution of <code>vssadmin.exe delete shadows /all /quiet</code>, <code>bdehdcfg.exe</code>, or high-frequency file modification across user directories.<br>
+                <strong>SIEM Mapping:</strong> Wazuh Rule ID <code>100201</code> (Ransomware Behavior) &rarr; Triggers an immediate <strong>Critical</strong> severity alert (2-Hour SLA) and notifies the IT Security Officer.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>4. Web Application Attack &amp; SQL Injection (SQLi)</strong></td>
+            <td>
+                <strong>Mechanism:</strong> Deep inspection of reverse proxy and web server access logs (IIS, Nginx, Apache) analyzing incoming URI query strings and POST bodies.<br>
+                <strong>Trigger:</strong> Identification of SQL syntax patterns (<code>' OR '1'='1</code>, <code>UNION SELECT</code>, <code>xp_cmdshell</code>) or XSS payload patterns (<code>&lt;script&gt;</code>, <code>onerror=</code>).<br>
+                <strong>SIEM Mapping:</strong> Wazuh Rule ID <code>31101</code> / <code>31103</code> &rarr; Creates a <strong>Medium</strong> severity case for Tier 1 SOC Analyst investigation.
+            </td>
+        </tr>
+        <tr>
+            <td><strong>5. Lateral Movement &amp; Unauthorized Remote Execution</strong></td>
+            <td>
+                <strong>Mechanism:</strong> Monitors internal network flows and endpoint service creation (Windows Event ID 7045: Service Installed, PsExec, WMI, WinRM execution).<br>
+                <strong>Trigger:</strong> Non-administrative internal host initiating remote service installs or Pass-the-Hash authentication against domain controller or file servers.<br>
+                <strong>SIEM Mapping:</strong> Wazuh Rule ID <code>60100</code> &rarr; Triggers a <strong>High</strong> severity incident requiring network isolation in the NIST Containment phase.
+            </td>
+        </tr>
+    </table>
+
+    <!-- REQUIRED DATA -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">Required Data</th>
+        </tr>
+        <tr>
+            <th style="width: 28%;">Data Entity</th>
+            <th style="width: 72%;">Description &amp; Concrete Sample Data</th>
+        </tr>
+        <tr>
+            <td><strong>1. User Information</strong></td>
+            <td><code>UserGuid: 4a2b9d1e-..., Username: jsmith_soc, Email: jsmith@socdesk.corp, Role: SOC Analyst, Department: Cyber Defense Operations, CreatedAt: 2026-11-20T08:00:00Z, IsActive: True</code></td>
+        </tr>
+        <tr>
+            <td><strong>2. Network Device Inventory</strong></td>
+            <td><code>AgentID: 004, Hostname: SRV-FINANCE-01, IP: 192.168.10.45, MAC: 00:0C:29:4F:8E:1A, OS: Windows Server 2022 Datacenter, Status: Active, LastKeepAlive: 2026-11-22T08:14:22Z</code></td>
+        </tr>
+        <tr>
+            <td><strong>3. Packet Capture Logs</strong></td>
+            <td><code>CaptureID: PCAP-2026-8812, SourceIP: 192.168.10.45:49152, DestIP: 198.51.100.24:443, Protocol: TCP/TLS1.3, PacketCount: 14,290, ByteSize: 18.4MB, FileHash: 3f7b2e1a...</code></td>
+        </tr>
+        <tr>
+            <td><strong>4. Intrusion Detection Logs</strong></td>
+            <td><code>AlertID: WZ-991204, Timestamp: 2026-11-22T08:10:02Z, RuleID: 100201, Level: 12 (Critical), Description: "Execution of vssadmin shadow copy deletion command detected", Agent: SRV-FINANCE-01</code></td>
+        </tr>
+        <tr>
+            <td><strong>5. Alert Logs</strong></td>
+            <td><code>AlertLogID: 4402, Source: Wazuh SIEM, RawPayload: {"timestamp":"2026-11-22T08:10:02Z","rule":{"id":"100201","level":12},"full_log":"vssadmin delete shadows /all /quiet"}, Status: Ingested</code></td>
+        </tr>
+        <tr>
+            <td><strong>6. Network Traffic Statistics</strong></td>
+            <td><code>StatID: TS-20261122, Interval: 60s, TotalBandwidthMbps: 450.2, InboundPkts: 1,489,200, OutboundPkts: 892,100, SuspiciousFlowCount: 3, TopPort: 443 (HTTPS)</code></td>
+        </tr>
+        <tr>
+            <td><strong>7. System Activity Logs</strong></td>
+            <td><code>AuditID: AUD-9014, Timestamp: 2026-11-22T08:12:45Z, Actor: jsmith_soc, Action: "Transition Phase", CaseID: CASE-2026-0042, Details: "Moved from Triage to Containment; Isolated Host", IP: 10.0.1.15</code></td>
+        </tr>
+        <tr>
+            <td><strong>8. Report Information</strong></td>
+            <td><code>ReportID: REP-2026-011, Title: "Monthly Executive Incident Posture & SLA Compliance Report", Period: 2026-11-01 to 2026-11-30, TotalIncidents: 47, SLAMetRate: 97.87%, Author: admin_officer</code></td>
+        </tr>
+        <tr>
+            <td><strong>9. System Configuration</strong></td>
+            <td><code>ConfigID: 1, WazuhApiUrl: "https://siem.socdesk.internal:55000", ApiUser: "wazuh-wui", SlaCriticalHours: 2, SlaHighHours: 4, SlaMediumHours: 8, SlaLowHours: 24, HashAlgorithm: "SHA-256"</code></td>
+        </tr>
+        <tr>
+            <td><strong>10. Threat Intelligence Database</strong></td>
+            <td><code>IOC_ID: IOC-4401, Indicator: "198.51.100.24", Type: IPv4_C2, ThreatActor: "FIN7", AssociatedMalware: "Carbanak/BlackPOS", ThreatScore: 98/100, AddedDate: 2026-11-21</code></td>
+        </tr>
+        <tr>
+            <td><strong>11. Dashboard Analytics</strong></td>
+            <td><code>MetricDate: 2026-11-22, OpenCases: 8, CriticalCases: 1, HighCases: 2, MediumCases: 3, LowCases: 2, ContainmentRate: 100%, MeanTimeToDetect: 12m, MeanTimeToRemediate: 44m</code></td>
+        </tr>
+    </table>
+
+    <!-- TARGET USERS -->
+    <table>
+        <tr>
+            <th class="section-header">Target Users</th>
+        </tr>
+        <tr>
+            <td>
+                <ul>
+                    <li><strong>Network Administrators &amp; Infrastructure Engineers:</strong> Responsible for network segmentation, firewall routing, endpoint health monitoring, and executing host isolation commands.</li>
+                    <li><strong>IT Security Officers &amp; Incident Response Leads:</strong> Senior supervisory personnel who oversee governance, approve high-severity incident closures, conduct forensic reviews, and audit compliance.</li>
+                    <li><strong>SOC Analysts (Tier 1 Triage &amp; Tier 2 Deep Analysis):</strong> Front-line operators monitoring real-time telemetry, escalating raw SIEM alerts into formal cases, investigating IOCs, and uploading forensic artifacts.</li>
+                    <li><strong>System Administrators:</strong> Technical administrators responsible for user provisioning, role assignments, database maintenance, backup procedures, and SIEM agent deployment.</li>
+                    <li><strong>Compliance Auditors &amp; Executive Leadership:</strong> External or internal auditors reviewing tamper-proof audit trails, SLA compliance percentages, and post-incident forensic reports.</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- USER ROLES (RBAC) -->
+    <table>
+        <tr>
+            <th class="section-header" colspan="2">User Roles (Role-Based Access Control &ndash; RBAC)</th>
+        </tr>
+        <tr>
+            <th style="width: 28%;">Role Title</th>
+            <th style="width: 72%;">Privileges, System Capabilities &amp; Access Scope</th>
+        </tr>
+        <tr>
+            <td><strong>System Administrator</strong></td>
+            <td>
+                <ul>
+                    <li>Full system governance, user account creation, password resets, and role assignments.</li>
+                    <li>Wazuh SIEM API connection management and endpoint telemetry configuration.</li>
+                    <li>Access to system health metrics, global database maintenance, and master configuration settings.</li>
+                    <li>Read-only access to historical incident cases and compliance audit logs.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>Administrator</strong></td>
+            <td>
+                <ul>
+                    <li>Departmental administration, analyst shift scheduling, and queue assignment management.</li>
+                    <li>Configuration of SLA thresholds (Critical, High, Medium, Low response windows).</li>
+                    <li>Generation and export of executive analytics, monthly compliance reports, and CSV data.</li>
+                    <li>Supervision of active cases across all operational tiers.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>SOC Analyst</strong></td>
+            <td>
+                <ul>
+                    <li>Primary operational investigator: monitors live Wazuh SIEM alert feeds and creates cases.</li>
+                    <li>Executes NIST SP 800-61 phase progression: Triage, Containment, Eradication, and Recovery.</li>
+                    <li>Uploads forensic digital evidence (pcap files, memory dumps, system logs) with automated SHA-256 hashing.</li>
+                    <li>Submits completed cases for formal closure review upon completing remediation milestones.</li>
+                </ul>
+            </td>
+        </tr>
+        <tr>
+            <td><strong>IT Security Officer</strong></td>
+            <td>
+                <ul>
+                    <li>Supervisory authorization: conducts final review of remediation steps and evidence integrity.</li>
+                    <li>Executes mandatory dual-authorization approval for incident closure.</li>
+                    <li>Issues and verifies network containment actions (endpoint isolation, firewall blacklisting).</li>
+                    <li>Full view of all immutable audit logs, SLA breach logs, and forensic chain-of-custody verification records.</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- NETWORK TOPOLOGY -->
+    <table>
+        <tr>
+            <th class="section-header">Network Topology (Type &amp; Architecture Layout)</th>
+        </tr>
+        <tr>
+            <td>
+                <strong>Topology Type:</strong> Multi-Tier Defense-in-Depth / Segmented Hybrid Star Network with DMZ and Isolated Out-of-Band Management &amp; Forensic Vault.<br><br>
+                <div class="ascii-art">+======================================================================================================+
+|                                    SOCdesk ENTERPRISE NETWORK TOPOLOGY                                |
++======================================================================================================+
+
+                                       [ INTERNET / EXTERNAL THREATS ]
+                                                      |
+                                                      v
+                                        +----------------------------+
+                                        |  EDGE NEXT-GEN FIREWALL    |  <-- IPS/IDS, DPI, DDoS Shield
+                                        +----------------------------+
+                                                      |
+                         +----------------------------+----------------------------+
+                         |                                                         |
+                         v                                                         v
+         +-------------------------------+                         +-------------------------------+
+         |    DEMILITARIZED ZONE (DMZ)   |                         |     INTERNAL CORPORATE LAN    |
+         |  +-------------------------+  |                         |  +-------------------------+  |
+         |  | Public Web / VPN Gateway|  |                         |  | Endpoints / Workstations|  |
+         |  | Wazuh Agent (001)       |  |                         |  | Wazuh Agent (002, 003)  |  |
+         |  +-------------------------+  |                         |  +-------------------------+  |
+         +-------------------------------+                         +-------------------------------+
+                         |                                                         |
+                         +----------------------------+----------------------------+
+                                                      |
+                                                      v
+                                        +----------------------------+
+                                        | INTERNAL SEGMENT FIREWALL  |  <-- Zero Trust Microsegmentation
+                                        +----------------------------+
+                                                      |
+                         +----------------------------+----------------------------+
+                         |                                                         |
+                         v                                                         v
+       +------------------------------------+                    +------------------------------------+
+       |      SECURITY MONITORING TIER      |                    |     APPLICATION & DATA TIER (SOC)  |
+       |  +------------------------------+  |                    |  +------------------------------+  |
+       |  | Wazuh SIEM Manager           |  |  HTTPS REST API    |  | SOCdesk Web Application      |  |
+       |  | Event Correlation Engine     |==|===================>|  | ASP.NET Core MVC (Port 5001) |  |
+       |  | Port 55000 (TLS Encrypted)   |  |   (Auth Tokens)    |  +------------------------------+  |
+       |  +------------------------------+  |                    |                 |                  |
+       +------------------------------------+                    |                 v                  |
+                                                                 |  +------------------------------+  |
+                                                                 |  | Microsoft SQL Server Database|  |
+                                                                 |  | Relational Schema, Audit Logs|  |
+                                                                 |  +------------------------------+  |
+                                                                 |                 |                  |
+                                                                 |                 v                  |
+                                                                 |  +------------------------------+  |
+                                                                 |  | Secure Forensic Storage      |  |
+                                                                 |  | SHA-256 Cryptographic Vault  |  |
+                                                                 |  +------------------------------+  |
+                                                                 +------------------------------------+
+                                                                                   ^
+                                                                                   | HTTPS (Port 443)
+                                                                                   | Role-Based Access
+                                                                 +------------------------------------+
+                                                                 |     SOC OPERATIONS CENTER (SOC)    |
+                                                                 |  [ Analyst ]  [ Officer ]  [ Admin]|
+                                                                 +------------------------------------+</div>
+                <strong>Implementation Plan &amp; Project Deployment:</strong>
+                <ul>
+                    <li><strong>Network Segmentation:</strong> The network separates untrusted external traffic, monitored corporate endpoints, the SIEM detection sensor tier, and the SOC application core across distinct Virtual Local Area Networks (VLANs) governed by firewall access control lists (ACLs).</li>
+                    <li><strong>Secure Telemetry Pipeline:</strong> Monitored endpoints running lightweight Wazuh agents stream encrypted syslog and behavioral event logs to the central Wazuh Manager over TLS.</li>
+                    <li><strong>REST API Ingestion:</strong> The SOCdesk application server queries the Wazuh SIEM Manager over an isolated internal network path (HTTPS Port 55000) using authenticated JWT tokens, pulling only verified intrusion alerts.</li>
+                    <li><strong>Tamper-Resistant Storage &amp; Evidence Vault:</strong> Case records, immutable audit logs, and user credentials reside in Microsoft SQL Server. Digital evidence files (pcap captures, memory dumps) are written directly to an isolated storage vault with immediate SHA-256 hash generation stored in the database to prevent evidence tampering.</li>
+                    <li><strong>Secure Operations Access:</strong> SOC Analysts and IT Security Officers access SOCdesk through encrypted HTTPS sessions governed by strict ASP.NET Core Identity authentication and Role-Based Access Control (RBAC).</li>
+                </ul>
+            </td>
+        </tr>
+    </table>
+
+    <!-- SYSTEM FLOW -->
+    <table>
+        <tr>
+            <th class="section-header">System Flow (Final Flow &ndash; 8-Step Lifecycle)</th>
+        </tr>
+        <tr>
+            <td>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 1: User Authentication &amp; Role-Based Authorization</div>
+                    User authenticates via ASP.NET Core Identity (PBKDF2 SHA-256 hashed passwords). System assigns security claims and routes user to their designated dashboard (System Admin, Admin, SOC Analyst, or Security Officer). Live UTC clock and dashboard analytics initialize.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 2: Automated Wazuh SIEM Telemetry &amp; Alert Ingestion</div>
+                    Endpoint Wazuh agents forward security telemetry to the central Wazuh SIEM Manager. SOCdesk connects via REST API (Port 55000), evaluates alert severity levels, and ingests qualifying threat events into the triage queue.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 3: Case Creation &amp; Dynamic SLA Timer Activation</div>
+                    The incident is instantiated with a unique tracking identifier (e.g., <code>CASE-2026-0042</code>). Based on severity (<span class="badge badge-crit">Critical: 2h</span>, <span class="badge badge-high">High: 4h</span>, <span class="badge badge-med">Medium: 8h</span>, <span class="badge badge-low">Low: 24h</span>), the system calculates exact deadline timestamps and starts real-time SLA countdown clocks.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 4: Analyst Assignment &amp; NIST SP 800-61 Phase 1 (Triage)</div>
+                    The incident is assigned to an active Tier 1 SOC Analyst. The analyst reviews raw SIEM payloads, verifies Indicators of Compromise (IOCs), records investigation notes, and establishes initial scope before transitioning to Containment.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 5: NIST Phase 2 (Containment) &amp; Host Isolation</div>
+                    The analyst executes and logs containment actions (e.g., network host isolation, disabling compromised Active Directory accounts, blacklisting malicious C2 IP addresses on edge firewalls). The system enforces containment completion before allowing eradication.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 6: NIST Phase 3 &amp; 4 (Eradication &amp; System Recovery)</div>
+                    Malicious binaries, persistence registry keys, and backdoors are purged from affected assets. Systems are patched, scanned, and safely restored to production. Remediation notes and timestamps are recorded in the immutable audit trail.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 7: Forensic Evidence Upload &amp; SHA-256 Hash Verification</div>
+                    Analyst uploads forensic artifacts (memory dumps, pcap captures, system event logs). SOCdesk instantly computes cryptographic SHA-256 hashes using <code>System.Security.Cryptography</code> and stores both the hash and timestamp, ensuring verifiable legal chain of custody.
+                </div>
+                <div class="flow-card">
+                    <div class="flow-title">STEP 8: Dual-Authorization Incident Closure &amp; Post-Incident Reporting</div>
+                    SOC Analyst submits the completed investigation. An IT Security Officer verifies remediation milestones, validates evidence integrity, and grants final closure approval. The system halts the SLA timer, records compliance status (SLA Met / SLA Breached), and compiles executive audit reports.
+                </div>
+            </td>
+        </tr>
+    </table>
+
+    <!-- SUBMISSION & SIGNATURE -->
+    <div class="signature-box">
+        <table>
+            <tr>
+                <th class="section-header" colspan="2">Submission &amp; Evaluator Feedback</th>
+            </tr>
+            <tr>
+                <td style="width: 28%;"><strong>Date Submitted:</strong></td>
+                <td style="width: 72%;"><strong>November 22, 2026</strong></td>
+            </tr>
+            <tr>
+                <td><strong>Teacher&rsquo;s Feedback:</strong></td>
+                <td style="height: 110px;">
+                    <div style="color: #94a3b8; font-style: italic; padding-top: 10px;">
+                        ____________________________________________________________________________________________________<br><br>
+                        ____________________________________________________________________________________________________<br><br>
+                        ____________________________________________________________________________________________________<br><br>
+                        ____________________________________________________________________________________________________
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align: center; padding-top: 40px; padding-bottom: 25px;">
+                    <div class="sig-line"></div><br>
+                    <strong>BRYLLE MONTICALBO</strong><br>
+                    <span style="font-size: 9pt; color: #475569;">Student&rsquo;s Signature (after feedbacking)</span>
+                </td>
+                <td style="text-align: center; padding-top: 40px; padding-bottom: 25px;">
+                    <div class="sig-line"></div><br>
+                    <strong>ENGR. / PROF. EVALUATOR</strong><br>
+                    <span style="font-size: 9pt; color: #475569;">Teacher&rsquo;s Signature</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
+</html>

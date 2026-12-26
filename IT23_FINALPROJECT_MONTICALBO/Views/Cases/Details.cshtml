@@ -1,0 +1,715 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.CaseDetailsViewModel
+@{
+    ViewData["Title"] = $"Case {Model.Case.CaseNumber}";
+    var isBreached = Model.Case.SlaTrackings.Any(t => t.IsBreached) ||
+        (Model.Case.SlaDeadlineUtc.HasValue && Model.Case.Status != IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed && DateTime.UtcNow > Model.Case.SlaDeadlineUtc.Value);
+    var isLead = User.IsInRole("Administrator");
+}
+
+<div class="page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+            <span class="badge badge-@Model.Case.Severity.ToString().ToLower() fs-6 px-3 py-1">
+                <i class="bi bi-shield-fill-exclamation me-1"></i> @Model.Case.Severity
+            </span>
+            <span class="badge bg-light text-dark border px-2 py-1">@Model.Case.Category</span>
+            <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">Status: @Model.Case.Status</span>
+            @if (Model.Case.IsArchived)
+            {
+                <span class="badge bg-warning text-dark border px-2 py-1"><i class="bi bi-archive me-1"></i>Archived</span>
+            }
+            @if (isBreached)
+            {
+                <span class="badge badge-sla-breached px-3 py-1">
+                    <i class="bi bi-alarm-fill me-1"></i> SLA BREACHED
+                </span>
+            }
+            else if (Model.Case.SlaDeadlineUtc.HasValue && Model.Case.Status != IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed)
+            {
+                var remainingHours = (int)((Model.Case.SlaDeadlineUtc.Value - DateTime.UtcNow).TotalHours);
+                var remainingMinutes = (int)((Model.Case.SlaDeadlineUtc.Value - DateTime.UtcNow).TotalMinutes % 60);
+                <span class="badge badge-sla-ok px-3 py-1">
+                    <i class="bi bi-stopwatch me-1"></i> @remainingHours h @remainingMinutes m Remaining
+                </span>
+            }
+        </div>
+        <h1 class="page-title d-flex align-items-center gap-2">
+            <span class="ioc-chip fs-5 fw-bold text-primary">
+                @Model.Case.CaseNumber
+                <span class="copy-btn copy-trigger" data-copy="@Model.Case.CaseNumber" title="Copy Case #"><i class="bi bi-copy"></i></span>
+            </span>
+            <span>@Model.Case.Title</span>
+        </h1>
+        <p class="page-subtitle">Opened @Model.Case.DateCreated.ToString("yyyy-MM-dd HH:mm UTC") by @(Model.Case.CreatedBy?.FullName ?? "System")</p>
+    </div>
+
+    <!-- Quick Action Toolbars -->
+    <div class="d-flex gap-2 flex-wrap">
+        @if (Model.CanAssign)
+        {
+            <button type="button" class="btn btn-soc-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
+                <i class="bi bi-person-plus me-1"></i> @(string.IsNullOrEmpty(Model.Case.AssignedAnalystId) ? "Assign Analyst" : "Reassign Analyst")
+            </button>
+        }
+
+        @if (Model.CanUploadEvidence)
+        {
+            <button type="button" class="btn btn-soc-secondary" data-bs-toggle="modal" data-bs-target="#uploadEvidenceModal">
+                <i class="bi bi-paperclip me-1"></i> Upload Evidence
+            </button>
+        }
+
+        @if (Model.CanRequestClosure)
+        {
+            <button type="button" class="btn btn-warning text-dark fw-bold" data-bs-toggle="modal" data-bs-target="#requestClosureModal">
+                <i class="bi bi-check2-circle me-1"></i> Request Case Closure
+            </button>
+        }
+
+        @if (Model.CanApproveClosure)
+        {
+            <button type="button" class="btn btn-success fw-bold" data-bs-toggle="modal" data-bs-target="#approveClosureModal">
+                <i class="bi bi-shield-check me-1"></i> Review & Approve Closure
+            </button>
+        }
+
+        @if (Model.CanArchive)
+        {
+            <form asp-action="Archive" asp-route-id="@Model.Case.CaseId" method="post" class="d-inline"
+                  data-confirm="Archive closed incident case @Model.Case.CaseNumber? Evidence hashes, phases, and notes remain preserved for compliance auditing."
+                  data-confirm-title="Archive Closed Case"
+                  data-confirm-btn="Archive Case"
+                  data-confirm-type="warning"
+                  data-confirm-icon="bi-archive-fill">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-warning text-dark fw-bold">
+                    <i class="bi bi-archive me-1"></i> Archive Case
+                </button>
+            </form>
+        }
+
+        @if (Model.CanUnarchive)
+        {
+            <form asp-action="Unarchive" asp-route-id="@Model.Case.CaseId" method="post" class="d-inline"
+                  data-confirm="Restore incident case @Model.Case.CaseNumber from Incident Archives back to active status?"
+                  data-confirm-title="Restore Incident Case"
+                  data-confirm-btn="Restore Case"
+                  data-confirm-type="success"
+                  data-confirm-icon="bi-arrow-counterclockwise">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success fw-bold">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Restore from Archives
+                </button>
+            </form>
+        }
+
+        <a asp-action="Index" class="btn btn-soc-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Ledger
+        </a>
+    </div>
+</div>
+
+@if (Model.Case.IsArchived)
+{
+    <div class="alert alert-warning border border-warning-subtle d-flex align-items-center gap-3 mb-4 shadow-sm">
+        <i class="bi bi-archive-fill fs-4 text-warning-emphasis"></i>
+        <div class="text-dark">
+            <strong class="text-warning-emphasis">Archived Case Record:</strong> This incident case was closed and archived on <strong>@(Model.Case.DateArchived?.ToString("yyyy-MM-dd HH:mm UTC") ?? "UTC")</strong>. All investigation phases, evidence files, and notes are preserved for compliance auditing.
+        </div>
+    </div>
+}
+
+<!-- Incident Response Phase Stepper -->
+<div class="soc-card mb-4">
+    <div class="soc-card-header">
+        <h3 class="soc-card-title">
+            <i class="bi bi-diagram-3-fill text-primary"></i>
+            <span>Incident Response Lifecycle Progress</span>
+        </h3>
+        <span class="badge bg-primary-subtle text-primary border">Active Phase: @Model.Case.CurrentPhase</span>
+    </div>
+    <div class="soc-card-body pb-3">
+        <div class="phase-stepper-container mb-3">
+            <div class="phase-stepper">
+                @foreach (var phase in Model.Case.Phases.OrderBy(p => p.PhaseOrder))
+                {
+                    var isCompleted = phase.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.PhaseStatus.Completed;
+                    var isActive = phase.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.PhaseStatus.InProgress || Model.Case.CurrentPhase == phase.PhaseName;
+                    var stepClass = isCompleted ? "completed" : (isActive ? "active" : "");
+
+                    <div class="phase-step @stepClass">
+                        <div class="phase-circle">
+                            @if (isCompleted)
+                            {
+                                <i class="bi bi-check-lg"></i>
+                            }
+                            else
+                            {
+                                @phase.PhaseOrder
+                            }
+                        </div>
+                        <div class="phase-label">@phase.PhaseName</div>
+                        <div class="small text-muted" style="font-size: 0.72rem;">@phase.Status</div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (Model.CanAdvancePhases)
+        {
+            <div class="p-3 bg-light rounded border">
+                <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                    <span class="small fw-bold text-uppercase text-secondary">
+                        <i class="bi bi-toggles me-1"></i> Update Phase Milestones:
+                    </span>
+                    <span class="text-muted small" style="font-size: 0.75rem;">Phases must be systematically completed before closure</span>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    @foreach (var phase in Model.Case.Phases.Where(p => p.PhaseName != IT23_FINALPROJECT_MONTICALBO.Models.Enums.IncidentPhaseType.Closure))
+                    {
+                        <div class="btn-group btn-group-sm">
+                            <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                                <strong>@phase.PhaseName:</strong> @phase.Status
+                            </button>
+                            <ul class="dropdown-menu shadow-sm">
+                                <li>
+                                    <form asp-action="AdvancePhase" method="post">
+                                        <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                                        <input type="hidden" name="phaseType" value="@phase.PhaseName" />
+                                        <input type="hidden" name="status" value="InProgress" />
+                                        <button type="submit" class="dropdown-item">
+                                            <i class="bi bi-play-fill text-warning me-1"></i> Mark In Progress
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form asp-action="AdvancePhase" method="post">
+                                        <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                                        <input type="hidden" name="phaseType" value="@phase.PhaseName" />
+                                        <input type="hidden" name="status" value="Completed" />
+                                        <button type="submit" class="dropdown-item text-success fw-medium">
+                                            <i class="bi bi-check-circle-fill me-1"></i> Mark Completed
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Left Column: Case Overview & Evidence Vault -->
+    <div class="col-lg-8">
+        <!-- Case Overview Card -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-file-text-fill text-primary"></i>
+                    <span>Incident Scope & Details</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                <p class="fs-6 lead mb-4 text-dark" style="line-height: 1.65;">
+                    @Model.Case.Description
+                </p>
+
+                <div class="row g-3 border-top pt-3">
+                    <div class="col-md-6">
+                        <label class="text-muted small fw-bold text-uppercase">Assigned Lead Analyst</label>
+                        <div class="d-flex align-items-center mt-2">
+                            <span class="user-avatar-circle me-2">@(Model.Case.AssignedAnalyst?.FullName.FirstOrDefault() ?? 'U')</span>
+                            <div>
+                                <div class="fw-bold text-dark">@(Model.Case.AssignedAnalyst?.FullName ?? "Unassigned")</div>
+                                <div class="small text-muted">@(Model.Case.AssignedAnalyst?.RoleTitle ?? Model.Case.AssignedAnalyst?.Email ?? "Awaiting Assignment")</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small fw-bold text-uppercase">Parent Threat Alert</label>
+                        <div class="mt-2">
+                            @if (Model.Case.RelatedAlert != null)
+                            {
+                                <a asp-controller="Alerts" asp-action="Details" asp-route-id="@Model.Case.RelatedAlert.AlertId" class="text-primary text-decoration-none fw-bold">
+                                    Alert #@Model.Case.RelatedAlert.AlertId: @Model.Case.RelatedAlert.Title
+                                </a>
+                                <div class="mt-1 d-flex gap-1 flex-wrap">
+                                    @if (!string.IsNullOrEmpty(Model.Case.RelatedAlert.AffectedHost))
+                                    {
+                                        <span class="ioc-chip">
+                                            <i class="bi bi-pc-display text-muted"></i> @Model.Case.RelatedAlert.AffectedHost
+                                            <span class="copy-btn copy-trigger" data-copy="@Model.Case.RelatedAlert.AffectedHost"><i class="bi bi-copy"></i></span>
+                                        </span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(Model.Case.RelatedAlert.SourceIp))
+                                    {
+                                        <span class="ioc-chip">
+                                            <i class="bi bi-globe text-muted"></i> @Model.Case.RelatedAlert.SourceIp
+                                            <span class="copy-btn copy-trigger" data-copy="@Model.Case.RelatedAlert.SourceIp"><i class="bi bi-copy"></i></span>
+                                        </span>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Directly created incident investigation record.</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                @if (Model.Case.ClosureRequested)
+                {
+                    <div class="alert alert-warning border-0 mt-4 mb-0 d-flex gap-3 align-items-start shadow-sm">
+                        <i class="bi bi-exclamation-circle-fill fs-4 text-warning"></i>
+                        <div>
+                            <div class="fw-bold mb-1">Incident Closure Review Pending:</div>
+                            <div class="small text-dark">@Model.Case.ClosureRequestedNotes</div>
+                            <div class="text-muted small mt-1" style="font-size: 0.72rem;">
+                                Submitted at @Model.Case.ClosureRequestedAtUtc?.ToString("yyyy-MM-dd HH:mm UTC")
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Case.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed)
+                {
+                    <div class="alert alert-success border-0 mt-4 mb-0 d-flex gap-3 align-items-center shadow-sm">
+                        <i class="bi bi-check-circle-fill fs-3 text-success"></i>
+                        <div>
+                            <div class="fw-bold mb-1">Incident Officially Remediated & Closed</div>
+                            <div class="small">Approved by: @(Model.Case.ClosureApprovedBy?.FullName ?? "SOC Lead") on @Model.Case.DateClosed?.ToString("yyyy-MM-dd HH:mm UTC")</div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Digital Forensic Evidence Vault -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-shield-lock-fill text-primary"></i>
+                    <span>Forensic Evidence Vault (@Model.Case.EvidenceFiles.Count)</span>
+                </h3>
+                @if (Model.CanUploadEvidence)
+                {
+                    <button type="button" class="btn btn-soc-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadEvidenceModal">
+                        <i class="bi bi-upload me-1"></i> Upload Evidence
+                    </button>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="soc-table">
+                    <thead>
+                        <tr>
+                            <th>Evidence File</th>
+                            <th>File Size</th>
+                            <th>Custodian</th>
+                            <th>Cryptographic SHA-256</th>
+                            <th>Timestamp</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Case.EvidenceFiles.Any())
+                        {
+                            foreach (var e in Model.Case.EvidenceFiles)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-bold text-dark">
+                                            <i class="bi bi-file-earmark-binary text-primary me-1"></i> @e.FileName
+                                        </div>
+                                        <div class="small text-muted">@e.Description</div>
+                                    </td>
+                                    <td class="small text-muted font-monospace">@(e.FileSize / 1024) KB</td>
+                                    <td class="small">@(e.UploadedBy?.FullName ?? "System")</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(e.Sha256Hash))
+                                        {
+                                            <span class="ioc-chip" title="@e.Sha256Hash">
+                                                @(e.Sha256Hash.Length > 10 ? e.Sha256Hash.Substring(0, 10) + "..." : e.Sha256Hash)
+                                                <span class="copy-btn copy-trigger" data-copy="@e.Sha256Hash" title="Copy SHA-256 Hash"><i class="bi bi-copy"></i></span>
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">N/A</span>
+                                        }
+                                    </td>
+                                    <td class="small text-muted font-monospace">@e.UploadDateUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="text-end">
+                                        <a asp-controller="Evidence" asp-action="Download" asp-route-id="@e.EvidenceId" class="btn btn-soc-secondary btn-sm" title="Download Authorized Evidence">
+                                            <i class="bi bi-download"></i>
+                                        </a>
+                                        @if (isLead)
+                                        {
+                                            <form asp-controller="Evidence" asp-action="Delete" asp-route-id="@e.EvidenceId" method="post" class="d-inline"
+                                                  data-confirm="Permanently purge forensic evidence file '@e.FileName'? This action removes it from the vault and will be recorded in the audit log."
+                                                  data-confirm-title="Delete Forensic Evidence"
+                                                  data-confirm-btn="Delete File"
+                                                  data-confirm-type="danger"
+                                                  data-confirm-icon="bi-trash3-fill">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Purge Evidence Record">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-3 d-block text-muted opacity-50 mb-1"></i>
+                                    No forensic evidence files vaulted for this case yet.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Investigation Notes Feed -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-journal-text text-primary"></i>
+                    <span>Analyst Investigation Notes</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                @if (Model.CanAddNotes)
+                {
+                    <form asp-action="AddNote" method="post" class="mb-4">
+                        <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                        <div class="row g-2">
+                            <div class="col-md-9">
+                                <textarea name="content" class="form-control" rows="2" placeholder="Record technical forensic finding, containment action, host IOC, or recovery note..." required></textarea>
+                            </div>
+                            <div class="col-md-3 d-flex flex-column justify-content-between">
+                                <select name="phase" class="form-select form-select-sm mb-2">
+                                    @foreach (var phase in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.IncidentPhaseType>())
+                                    {
+                                        <option value="@phase" selected="@(Model.Case.CurrentPhase == phase)">@phase Phase</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-soc-primary btn-sm w-100">
+                                    <i class="bi bi-plus-circle me-1"></i> Add Note
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                }
+
+                <div class="list-group list-group-flush">
+                    @if (Model.Case.Notes.Any())
+                    {
+                        foreach (var note in Model.Case.Notes)
+                        {
+                            <div class="list-group-item px-0 py-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="fw-bold text-dark d-flex align-items-center">
+                                        <span class="user-avatar-circle me-2" style="width: 26px; height: 26px; font-size: 0.72rem;">@(note.Author?.FullName?.FirstOrDefault() ?? 'U')</span>
+                                        @(note.Author?.FullName ?? "Analyst")
+                                    </div>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="badge bg-light text-dark border">@note.Phase</span>
+                                        <span class="text-muted small font-monospace">@note.CreatedAtUtc.ToString("MMM dd, HH:mm UTC")</span>
+                                    </div>
+                                </div>
+                                <div class="text-dark small mt-2" style="white-space: pre-wrap; line-height: 1.6;">@note.Content</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-3">No investigation notes entered yet.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: SLA Card & Response History Timeline -->
+    <div class="col-lg-4">
+        <!-- SLA Tracking Card -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-clock-history text-primary"></i>
+                    <span>SLA Monitoring Engine</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                <div class="mb-3">
+                    <label class="text-muted small fw-bold text-uppercase">Target Deadline (UTC)</label>
+                    <div class="fw-bold font-monospace fs-6">@(Model.Case.SlaDeadlineUtc?.ToString("yyyy-MM-dd HH:mm:ss") ?? "Not Set")</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small fw-bold text-uppercase">Operational SLA Status</label>
+                    <div class="mt-1">
+                        @if (Model.Case.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed)
+                        {
+                            <div class="p-3 bg-success-subtle text-success border border-success-subtle rounded text-center fw-bold">
+                                <i class="bi bi-check-circle-fill me-1"></i> Incident Resolved Within Limits
+                            </div>
+                        }
+                        else if (isBreached)
+                        {
+                            <div class="p-3 bg-danger text-white rounded text-center fw-bold shadow-sm">
+                                <i class="bi bi-alarm-fill fs-5 d-block mb-1"></i>
+                                SLA DEADLINE BREACHED
+                            </div>
+                        }
+                        else if (Model.Case.SlaDeadlineUtc.HasValue)
+                        {
+                            var remainingHours = (int)((Model.Case.SlaDeadlineUtc.Value - DateTime.UtcNow).TotalHours);
+                            var remainingMinutes = (int)((Model.Case.SlaDeadlineUtc.Value - DateTime.UtcNow).TotalMinutes % 60);
+                            <div class="p-3 bg-light border rounded text-center">
+                                <div class="fs-4 fw-bold text-primary font-monospace">@remainingHours h @remainingMinutes m</div>
+                                <div class="text-muted small">Remaining until SLA threshold</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Response History Read-Only Audit Timeline -->
+        <div class="soc-card mb-4">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-shield-check text-success"></i>
+                    <span>Immutable Audit Log</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                <ul class="timeline-list">
+                    @foreach (var h in Model.Case.Histories)
+                    {
+                        <li class="timeline-item">
+                            <div class="timeline-indicator"></div>
+                            <div class="timeline-title">@h.ActivityType</div>
+                            <div class="timeline-meta">@h.TimestampUtc.ToString("MMM dd, HH:mm UTC") &bull; @(h.User?.FullName ?? "System")</div>
+                            <div class="timeline-content">@h.Description</div>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Dialogs: Assign, Upload, Request Closure, Approve Closure -->
+@if (Model.CanAssign)
+{
+    <div class="modal fade" id="assignModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="Assign" method="post">
+                    <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-person-plus text-primary me-1"></i> Assign Case to Analyst
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Select SOC Analyst</label>
+                            <select name="analystId" class="form-select" required>
+                                @foreach (var analyst in Model.AvailableAnalysts)
+                                {
+                                    <option value="@analyst.Id" selected="@(Model.Case.AssignedAnalystId == analyst.Id)">
+                                        @analyst.FullName (@analyst.RoleTitle ?? "Analyst")
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Assignment Directives / Scope Instructions</label>
+                            <textarea name="notes" class="form-control" rows="3" placeholder="Specific investigative directives, containment scope, or host priorities..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-soc-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-soc-primary">Assign Case</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CanUploadEvidence)
+{
+    <div class="modal fade" id="uploadEvidenceModal" tabindex="-1" aria-labelledby="uploadEvidenceModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form asp-controller="Evidence" asp-action="Upload" method="post" enctype="multipart/form-data" id="uploadEvidenceForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold" id="uploadEvidenceModalLabel">
+                            <i class="bi bi-paperclip text-primary me-1"></i> Upload Digital Forensic Evidence
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="evidenceFileInput">Select Evidence Artifact</label>
+                            <input type="file"
+                                   id="evidenceFileInput"
+                                   name="file"
+                                   class="form-control"
+                                   accept=".pcap,.log,.txt,.csv,.json,.evtx,.pdf,.png,.jpg,.jpeg,.zip"
+                                   required />
+                            <div id="evidenceFileError" class="text-danger small mt-1 d-none"></div>
+                            <div class="text-muted mt-1" style="font-size: 0.72rem;">Authorized formats: .pcap, .log, .txt, .csv, .json, .evtx, .pdf, .png, .jpg, .zip (Max 25 MB). Files are cryptographically hashed via SHA-256 upon ingestion.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold" for="evidenceDescriptionInput">Chain of Custody / Description</label>
+                            <textarea id="evidenceDescriptionInput" name="description" class="form-control" rows="2" maxlength="500" placeholder="e.g. Memory dump of procdump64 process from DC01"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-soc-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-soc-primary" id="uploadEvidenceSubmitBtn">Upload &amp; Verify Hash</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const form = document.getElementById('uploadEvidenceForm');
+            const fileInput = document.getElementById('evidenceFileInput');
+            const errBox = document.getElementById('evidenceFileError');
+            const submitBtn = document.getElementById('uploadEvidenceSubmitBtn');
+            const maxBytes = 25 * 1024 * 1024;
+
+            if (fileInput && errBox) {
+                fileInput.addEventListener('change', function () {
+                    errBox.classList.add('d-none');
+                    errBox.textContent = '';
+                    const f = this.files && this.files[0];
+                    if (f && f.size > maxBytes) {
+                        errBox.textContent = 'Selected file exceeds the 25 MB maximum upload limit.';
+                        errBox.classList.remove('d-none');
+                        this.value = '';
+                    }
+                });
+            }
+
+            if (form && submitBtn) {
+                form.addEventListener('submit', function (e) {
+                    const f = fileInput && fileInput.files && fileInput.files[0];
+                    if (!f) {
+                        e.preventDefault();
+                        if (errBox) {
+                            errBox.textContent = 'Please choose an evidence file first.';
+                            errBox.classList.remove('d-none');
+                        }
+                        return;
+                    }
+                    if (f.size > maxBytes) {
+                        e.preventDefault();
+                        if (errBox) {
+                            errBox.textContent = 'Selected file exceeds the 25 MB maximum upload limit.';
+                            errBox.classList.remove('d-none');
+                        }
+                        return;
+                    }
+                    setTimeout(function () {
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Uploading...';
+                    }, 0);
+                });
+            }
+        })();
+    </script>
+}
+
+@if (Model.CanRequestClosure)
+{
+    <div class="modal fade" id="requestClosureModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="RequestClosure" method="post">
+                    <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-check2-circle text-warning me-1"></i> Request Incident Closure
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="alert alert-info border-0 small mb-3">
+                            <i class="bi bi-info-circle-fill me-1"></i> Ensure that Triage, Containment, Eradication, and Recovery phases have been completed.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Investigation Summary & Resolution Justification</label>
+                            <textarea name="justificationNotes" class="form-control" rows="4" placeholder="Detail how the threat was eradicated, accounts secured, and operational checks performed..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-soc-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold">Submit Closure Request</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (Model.CanApproveClosure)
+{
+    <div class="modal fade" id="approveClosureModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="ApproveClosure" method="post">
+                    <input type="hidden" name="caseId" value="@Model.Case.CaseId" />
+                    <div class="modal-header border-bottom">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-shield-check text-success me-1"></i> SOC Lead Incident Closure Review
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted text-uppercase">Analyst's Closure Justification:</label>
+                            <div class="p-3 bg-light rounded small text-dark mb-3 border">@Model.Case.ClosureRequestedNotes</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Closure Determination</label>
+                            <select name="approved" class="form-select">
+                                <option value="true">Approve Closure & Mark Case Resolved</option>
+                                <option value="false">Reject Closure & Return to Analyst for Further Investigation</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Supervisory Sign-off Remarks</label>
+                            <textarea name="remarks" class="form-control" rows="3" placeholder="Supervisor feedback, post-incident review observations, or lessons learned..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top">
+                        <button type="button" class="btn btn-soc-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-soc-primary">Submit Final Decision</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

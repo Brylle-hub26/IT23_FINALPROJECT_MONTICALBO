@@ -1,0 +1,277 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Security Portal Sign In";
+    Layout = "_Layout";
+}
+
+<div class="auth-container">
+    <!-- Layered Cyber Network & Radar Background Design -->
+    <div class="auth-bg-grid"></div>
+    <div class="auth-bg-orb auth-bg-orb-1"></div>
+    <div class="auth-bg-orb auth-bg-orb-2"></div>
+    <div class="auth-bg-orb auth-bg-orb-3"></div>
+    <svg class="auth-bg-topology" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+            <radialGradient id="nodeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#2563EB" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="meshLine" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.35" />
+                <stop offset="50%" stop-color="#3B82F6" stop-opacity="0.14" />
+                <stop offset="100%" stop-color="#6366F1" stop-opacity="0.3" />
+            </linearGradient>
+        </defs>
+
+        <!-- Concentric Radar Telemetry Rings -->
+        <g class="auth-radar-ring" style="transform-origin: 720px 450px;">
+            <circle cx="720" cy="450" r="390" fill="none" stroke="rgba(96, 165, 250, 0.14)" stroke-width="1" stroke-dasharray="8 12" />
+            <circle cx="720" cy="450" r="540" fill="none" stroke="rgba(56, 189, 248, 0.10)" stroke-width="1" stroke-dasharray="4 16" />
+            <circle cx="720" cy="450" r="680" fill="none" stroke="rgba(99, 102, 241, 0.08)" stroke-width="1.2" />
+        </g>
+
+        <!-- Interconnected Network Mesh Lines -->
+        <g stroke="url(#meshLine)" stroke-width="1.25" fill="none">
+            <path d="M 90 180 L 260 110 L 420 210 L 180 340 Z" />
+            <path d="M 180 340 L 110 560 L 290 730 L 460 640" />
+            <path d="M 1020 120 L 1220 190 L 1350 95" />
+            <path d="M 1220 190 L 1310 410 L 1180 560 L 1360 720" />
+            <path d="M 1180 560 L 1010 770 L 1360 720" />
+            <path d="M 260 110 L 610 65 L 1020 120" opacity="0.45" />
+            <path d="M 290 730 L 720 840 L 1010 770" opacity="0.45" />
+        </g>
+
+        <!-- Glowing Network Endpoint Nodes -->
+        <g>
+            <circle cx="90" cy="180" r="14" fill="url(#nodeGlow)" />
+            <circle cx="90" cy="180" r="3.5" fill="#38BDF8" />
+
+            <circle cx="260" cy="110" r="18" fill="url(#nodeGlow)" />
+            <circle cx="260" cy="110" r="4" fill="#60A5FA" />
+
+            <circle cx="180" cy="340" r="12" fill="url(#nodeGlow)" />
+            <circle cx="180" cy="340" r="3" fill="#38BDF8" />
+
+            <circle cx="110" cy="560" r="16" fill="url(#nodeGlow)" />
+            <circle cx="110" cy="560" r="3.5" fill="#60A5FA" />
+
+            <circle cx="290" cy="730" r="18" fill="url(#nodeGlow)" />
+            <circle cx="290" cy="730" r="4" fill="#38BDF8" />
+
+            <circle cx="1020" cy="120" r="14" fill="url(#nodeGlow)" />
+            <circle cx="1020" cy="120" r="3" fill="#60A5FA" />
+
+            <circle cx="1220" cy="190" r="20" fill="url(#nodeGlow)" />
+            <circle cx="1220" cy="190" r="4.5" fill="#38BDF8" />
+
+            <circle cx="1310" cy="410" r="15" fill="url(#nodeGlow)" />
+            <circle cx="1310" cy="410" r="3.5" fill="#60A5FA" />
+
+            <circle cx="1180" cy="560" r="14" fill="url(#nodeGlow)" />
+            <circle cx="1180" cy="560" r="3" fill="#38BDF8" />
+
+            <circle cx="1360" cy="720" r="18" fill="url(#nodeGlow)" />
+            <circle cx="1360" cy="720" r="4" fill="#60A5FA" />
+
+            <circle cx="1010" cy="770" r="14" fill="url(#nodeGlow)" />
+            <circle cx="1010" cy="770" r="3.5" fill="#38BDF8" />
+        </g>
+    </svg>
+
+    <div class="auth-split-card">
+        <!-- Left Section: Brand Logo, Visual Identity & Security Highlights -->
+        <div class="auth-brand-panel">
+            <div class="auth-brand-content">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="auth-logo-shield">
+                        <i class="bi bi-shield-shaded"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fs-4 fw-bold tracking-tight text-white">SOCdesk</span>
+                            <span class="badge bg-primary bg-opacity-25 text-info border border-info border-opacity-25" style="font-size: 0.65rem;">SOC 2.0</span>
+                        </div>
+                        <div class="text-white-50" style="font-size: 0.78rem;">Security Operations &amp; Incident Platform</div>
+                    </div>
+                </div>
+
+                <h2 class="fw-bold text-white mb-3" style="font-size: 1.75rem; line-height: 1.25;">
+                    Autonomous Threat Detection &amp; Case Response
+                </h2>
+                <p class="text-white-50 small mb-4" style="line-height: 1.65;">
+                    Monitor connected network devices in real time, coordinate NIST SP 800-61 incident investigations, and maintain tamper-evident audit archives from one unified command desk.
+                </p>
+
+                <div class="auth-brand-features d-flex flex-column gap-3 mt-2">
+                    <div class="auth-feature-tile">
+                        <div class="auth-feature-icon">
+                            <i class="bi bi-radar"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-white small d-flex align-items-center gap-2">
+                                <span>Auto-IDS Network Monitor</span>
+                                <span class="live-pulse-dot"></span>
+                            </div>
+                            <div class="text-white-50" style="font-size: 0.74rem;">Continuous threat scanning across connected endpoint IPs</div>
+                        </div>
+                    </div>
+
+                    <div class="auth-feature-tile">
+                        <div class="auth-feature-icon">
+                            <i class="bi bi-diagram-3"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-white small">NIST SP 800-61 Lifecycle</div>
+                            <div class="text-white-50" style="font-size: 0.74rem;">Guided 5-phase triage, containment, SLA &amp; closure workflow</div>
+                        </div>
+                    </div>
+
+                    <div class="auth-feature-tile">
+                        <div class="auth-feature-icon">
+                            <i class="bi bi-file-earmark-lock2"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-white small">SHA-256 Evidence &amp; Archives</div>
+                            <div class="text-white-50" style="font-size: 0.74rem;">Cryptographic evidence vault &amp; compliance-ready archives</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="auth-brand-content pt-4 mt-4 border-top border-white border-opacity-10 d-flex align-items-center justify-content-between text-white-50" style="font-size: 0.74rem;">
+                <span><i class="bi bi-shield-check text-success me-1"></i> RBAC &amp; Audit Logging Enabled</span>
+                <span>v2.0 Sentinel</span>
+            </div>
+        </div>
+
+        <!-- Right Section: Login Credentials & Quick Role Switcher -->
+        <div class="auth-form-panel">
+            <div class="mb-4">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle mb-2 px-2 py-1" style="font-size: 0.7rem;">
+                    <i class="bi bi-lock-fill me-1"></i> Authorized Access Only
+                </span>
+                <h3 class="fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Sign in to Console</h3>
+                <p class="text-muted small mb-0">Enter your corporate SOC credentials or choose a demo role below.</p>
+            </div>
+
+            <form asp-action="Login" method="post" novalidate>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3 border-0"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label small fw-semibold text-secondary"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-envelope"></i></span>
+                        <input asp-for="Email" class="form-control border-start-0" placeholder="analyst@socdesk.local" autofocus />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label small fw-semibold text-secondary"></label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-key"></i></span>
+                        <input asp-for="Password" class="form-control border-start-0 border-end-0" placeholder="••••••••" />
+                        <button type="button" class="input-group-text bg-light border-start-0 text-muted" onclick="togglePasswordVisibility(this)" title="Show/Hide Password" tabindex="-1">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div class="form-check">
+                        <input asp-for="RememberMe" class="form-check-input" />
+                        <label asp-for="RememberMe" class="form-check-label small text-muted"></label>
+                    </div>
+                    <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> RBAC Enforced</span>
+                </div>
+
+                <button type="submit" class="btn btn-soc-primary w-100 py-2 fw-semibold mb-3" style="border-radius: 10px;">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to Console
+                </button>
+            </form>
+
+            <div class="d-flex align-items-center my-3">
+                <hr class="flex-grow-1 text-muted opacity-25">
+                <span class="px-2 text-uppercase text-muted" style="font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;">Quick Role Demo Switcher</span>
+                <hr class="flex-grow-1 text-muted opacity-25">
+            </div>
+
+            <!-- Modern 1-Click Interactive Role Cards -->
+            <div class="row g-2">
+                <div class="col-6">
+                    <button type="button" class="role-fill-pill" onclick="fillCredentials('admin@socdesk.local', 'Password123!')">
+                        <div>
+                            <div class="fw-bold small text-dark"><i class="bi bi-person-gear text-primary me-1"></i> Admin</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">System Administrator</div>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted small"></i>
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button type="button" class="role-fill-pill" onclick="fillCredentials('soclead@socdesk.local', 'Password123!')">
+                        <div>
+                            <div class="fw-bold small text-dark"><i class="bi bi-person-badge text-success me-1"></i> SOC Lead</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Marcus Vance</div>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted small"></i>
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button type="button" class="role-fill-pill" onclick="fillCredentials('analyst@socdesk.local', 'Password123!')">
+                        <div>
+                            <div class="fw-bold small text-dark"><i class="bi bi-person-workspace text-info me-1"></i> Analyst</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Elena Rostova</div>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted small"></i>
+                    </button>
+                </div>
+                <div class="col-6">
+                    <button type="button" class="role-fill-pill" onclick="fillCredentials('officer@socdesk.local', 'Password123!')">
+                        <div>
+                            <div class="fw-bold small text-dark"><i class="bi bi-person-check text-warning me-1"></i> Officer</div>
+                            <div class="text-muted" style="font-size: 0.68rem;">Sarah Sterling</div>
+                        </div>
+                        <i class="bi bi-chevron-right text-muted small"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="text-center mt-4 text-muted small" style="font-size: 0.72rem;">
+                &copy; 2026 SOCdesk &bull; Academic Project Demonstration &bull; SSMS SQL Server
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function fillCredentials(email, pwd) {
+            const emailInput = document.getElementById('Email');
+            const pwdInput = document.getElementById('Password');
+            emailInput.value = email;
+            pwdInput.value = pwd;
+
+            emailInput.classList.add('border-primary');
+            pwdInput.classList.add('border-primary');
+            setTimeout(() => {
+                emailInput.classList.remove('border-primary');
+                pwdInput.classList.remove('border-primary');
+            }, 600);
+        }
+
+        function togglePasswordVisibility(btn) {
+            const pwdInput = document.getElementById('Password');
+            const icon = btn.querySelector('i');
+            if (pwdInput.type === 'password') {
+                pwdInput.type = 'text';
+                icon.className = 'bi bi-eye-slash';
+            } else {
+                pwdInput.type = 'password';
+                icon.className = 'bi bi-eye';
+            }
+        }
+    </script>
+}

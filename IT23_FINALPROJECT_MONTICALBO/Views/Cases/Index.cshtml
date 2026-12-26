@@ -1,0 +1,239 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.CaseListViewModel
+@{
+    ViewData["Title"] = "Security Cases";
+    var isLead = User.IsInRole("Administrator");
+    var isSysAdmin = User.IsInRole("System Administrator");
+    var isAnalyst = User.IsInRole("SOC Analyst");
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Security Incident Cases</h1>
+        <p class="page-subtitle">Investigation cases, incident response phases, evidence records, and SLA monitoring.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Archives" class="btn btn-soc-secondary">
+            <i class="bi bi-archive me-1 text-warning"></i> Incident Archives
+        </a>
+        @if (isLead || isSysAdmin)
+        {
+            <a asp-action="Create" class="btn btn-soc-primary">
+                <i class="bi bi-plus-lg me-1"></i> Create Incident Case
+            </a>
+        }
+    </div>
+</div>
+
+<div class="soc-card">
+    <div class="soc-card-body pb-0">
+        <!-- Search and Filters -->
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Case #, title, description..." />
+            </div>
+            <div class="col-md-2">
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">All Severities</option>
+                    @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                    {
+                        <option value="@sev" selected="@(Model.Severity == sev)">@sev</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    @foreach (var stat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus>())
+                    {
+                        <option value="@stat" selected="@(Model.Status == stat)">@stat</option>
+                    }
+                </select>
+            </div>
+            @if (!isAnalyst)
+            {
+                <div class="col-md-3">
+                    <select name="analystId" class="form-select form-select-sm">
+                        <option value="">All Analysts</option>
+                        @foreach (var analyst in Model.Analysts)
+                        {
+                            <option value="@analyst.Id" selected="@(Model.AnalystId == analyst.Id)">@analyst.FullName</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                <div class="col-md-3">
+                    <input type="text" class="form-control form-control-sm bg-light" value="Showing My Assigned Cases" readonly />
+                </div>
+            }
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-soc-primary btn-sm flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn btn-soc-secondary btn-sm"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Case #</th>
+                    <th>Incident Title</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Current Phase</th>
+                    <th>Status</th>
+                    <th>Assigned Analyst</th>
+                    <th>SLA Target</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Cases.Any())
+                {
+                    foreach (var c in Model.Cases)
+                    {
+                        var isBreached = c.SlaTrackings.Any(t => t.IsBreached) ||
+                            (c.SlaDeadlineUtc.HasValue && c.Status != IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed && DateTime.UtcNow > c.SlaDeadlineUtc.Value);
+                        <tr>
+                            <td>
+                                <span class="ioc-chip copy-trigger" data-copy="@c.CaseNumber" title="Click to copy case number">
+                                    <span class="fw-bold text-primary">@c.CaseNumber</span>
+                                    <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@c.CaseId" class="fw-semibold text-dark text-decoration-none d-block text-truncate" style="max-width: 240px;">
+                                    @c.Title
+                                </a>
+                                @if (c.RelatedAlertId.HasValue)
+                                {
+                                    <div class="text-muted small" style="font-size: 0.72rem;">
+                                        <i class="bi bi-link-45deg"></i> Linked Alert #@c.RelatedAlertId
+                                    </div>
+                                }
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@c.Category</span></td>
+                            <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                            <td><span class="badge bg-primary-subtle text-primary border">@c.CurrentPhase</span></td>
+                            <td>
+                                @if (c.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed)
+                                {
+                                    <span class="badge bg-success-subtle text-success border"><i class="bi bi-check2 me-1"></i>Closed</span>
+                                }
+                                else if (c.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.PendingClosureApproval)
+                                {
+                                    <span class="badge bg-warning-subtle text-warning border"><i class="bi bi-hourglass-split me-1"></i>Awaiting Approval</span>
+                                }
+                                else if (c.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.InProgress)
+                                {
+                                    <span class="badge bg-info-subtle text-info border"><i class="bi bi-activity me-1"></i>In Progress</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary border">Open</span>
+                                }
+                            </td>
+                            <td>
+                                @if (c.AssignedAnalyst != null)
+                                {
+                                    <div class="d-flex align-items-center">
+                                        <span class="user-avatar-circle me-2" style="width: 24px; height: 24px; font-size: 0.65rem;">
+                                            @c.AssignedAnalyst.FullName.FirstOrDefault()
+                                        </span>
+                                        <span class="small fw-medium">@c.AssignedAnalyst.FullName</span>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">Unassigned</span>
+                                }
+                            </td>
+                            <td>
+                                @if (c.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed)
+                                {
+                                    <span class="badge bg-light text-muted border"><i class="bi bi-check2-circle me-1"></i>Met SLA</span>
+                                }
+                                else if (isBreached)
+                                {
+                                    <span class="badge badge-sla-breached"><i class="bi bi-alarm-fill me-1"></i>BREACHED</span>
+                                }
+                                else if (c.SlaDeadlineUtc.HasValue)
+                                {
+                                    var remaining = (int)((c.SlaDeadlineUtc.Value - DateTime.UtcNow).TotalHours);
+                                    <span class="badge badge-sla-ok"><i class="bi bi-stopwatch me-1"></i>@remaining h left</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-light text-muted border">None</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@c.CaseId" class="btn btn-soc-secondary btn-sm" title="View Details">
+                                        <i class="bi bi-arrow-right"></i> View
+                                    </a>
+                                    @if ((isLead || isSysAdmin || User.IsInRole("IT Security Officer")) && c.Status == IT23_FINALPROJECT_MONTICALBO.Models.Enums.CaseStatus.Closed && !c.IsArchived)
+                                    {
+                                        <form asp-action="Archive" asp-route-id="@c.CaseId" method="post" class="d-inline"
+                                              data-confirm="Move closed incident case @c.CaseNumber to Incident Archives? All evidence and logs will be preserved."
+                                              data-confirm-title="Archive Closed Case"
+                                              data-confirm-btn="Archive Case"
+                                              data-confirm-type="warning"
+                                              data-confirm-icon="bi-archive-fill">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                            <button type="submit" class="btn btn-soc-secondary btn-sm text-warning" title="Archive Case">
+                                                <i class="bi bi-archive"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="p-0 border-0">
+                            <div class="soc-empty-state">
+                                <div class="soc-empty-icon">
+                                    <i class="bi bi-folder-x"></i>
+                                </div>
+                                <div class="soc-empty-title">No Incident Cases Found</div>
+                                <div class="soc-empty-desc">No active or resolved security cases match the current filter selection. You can create a new case or adjust filter parameters.</div>
+                                <a asp-action="Index" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="soc-card-body pt-3 pb-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page @Model.CurrentPage of @Model.TotalPages (@Model.TotalCount cases)</span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-search="@Model.Search">&laquo;</a>
+                </li>
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.CurrentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-search="@Model.Search">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-search="@Model.Search">&raquo;</a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>

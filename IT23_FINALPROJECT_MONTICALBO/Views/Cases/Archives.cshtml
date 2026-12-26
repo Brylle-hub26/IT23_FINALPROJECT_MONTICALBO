@@ -1,0 +1,311 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.ArchivesViewModel
+@{
+    ViewData["Title"] = "Incident Archives";
+    var isLead = User.IsInRole("Administrator");
+    var isSysAdmin = User.IsInRole("System Administrator");
+    var isOfficer = User.IsInRole("IT Security Officer");
+    var canManageArchive = isLead || isSysAdmin || isOfficer;
+}
+
+<div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h1 class="page-title mb-0"><i class="bi bi-archive me-2 text-warning"></i>Incident Archives</h1>
+            @if (canManageArchive)
+            {
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                    <i class="bi bi-shield-lock me-1"></i> Full Archival Management
+                </span>
+            }
+            else
+            {
+                <span class="badge bg-secondary-subtle text-dark border border-secondary-subtle px-2 py-1">
+                    <i class="bi bi-eye me-1"></i> Read-Only Threat Intel Access
+                </span>
+            }
+        </div>
+        <p class="page-subtitle mb-0">Preserved historical investigation records, closed incident cases, and archived SIEM telemetry.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Cases" asp-action="Index" class="btn btn-soc-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Back to Active Cases
+        </a>
+    </div>
+</div>
+
+<!-- Archives Navigation Tabs -->
+<ul class="nav nav-pills soc-nav-pills mb-3" id="archiveTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <a class="nav-link @(Model.ActiveTab != "alerts" ? "active" : "")" id="cases-tab" href="?tab=cases&search=@Model.Search&severity=@Model.Severity&category=@Model.Category">
+            <i class="bi bi-folder-check me-1"></i> Archived Cases
+            <span class="badge bg-secondary ms-1">@Model.TotalCasesCount</span>
+        </a>
+    </li>
+    <li class="nav-item" role="presentation">
+        <a class="nav-link @(Model.ActiveTab == "alerts" ? "active" : "")" id="alerts-tab" href="?tab=alerts&search=@Model.Search&severity=@Model.Severity&category=@Model.Category">
+            <i class="bi bi-bell-slash me-1"></i> Archived Alerts
+            <span class="badge bg-secondary ms-1">@Model.TotalAlertsCount</span>
+        </a>
+    </li>
+</ul>
+
+<div class="soc-card">
+    <div class="soc-card-body pb-0">
+        <!-- Search and Filters Form -->
+        <form method="get" class="row g-2 mb-3">
+            <input type="hidden" name="tab" value="@Model.ActiveTab" />
+            <div class="col-md-4">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light border text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search archive records, titles, hosts..." />
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">All Severities</option>
+                    @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                    {
+                        <option value="@sev" selected="@(Model.Severity == sev)">@sev</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach (var cat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                    {
+                        <option value="@cat" selected="@(Model.Category == cat)">@cat</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" title="From Date" />
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-soc-primary btn-sm flex-grow-1">
+                    <i class="bi bi-filter me-1"></i> Filter
+                </button>
+                <a asp-action="Archives" asp-route-tab="@Model.ActiveTab" class="btn btn-soc-secondary btn-sm" title="Reset Filters">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+
+    @if (Model.ActiveTab != "alerts")
+    {
+        <!-- Archived Cases Table -->
+        <div class="table-responsive">
+            <table class="soc-table">
+                <thead>
+                    <tr>
+                        <th style="white-space: nowrap;">Case #</th>
+                        <th>Title &amp; Summary</th>
+                        <th>Severity</th>
+                        <th>Category</th>
+                        <th>Assigned Analyst</th>
+                        <th style="white-space: nowrap;">Date Closed</th>
+                        <th style="white-space: nowrap;">Date Archived</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ArchivedCases.Any())
+                    {
+                        foreach (var c in Model.ArchivedCases)
+                        {
+                            <tr>
+                                <td style="white-space: nowrap;">
+                                    <span class="ioc-chip copy-trigger" data-copy="@c.CaseNumber" title="Click to copy case number">
+                                        <span class="fw-bold text-primary">@c.CaseNumber</span>
+                                        <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                    </span>
+                                </td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@c.CaseId" class="fw-semibold text-dark text-decoration-none d-block">
+                                        @c.Title
+                                    </a>
+                                    <span class="text-muted small text-truncate d-inline-block" style="max-width: 300px;" title="@c.Description">
+                                        @c.Description
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@c.Category</span>
+                                </td>
+                                <td>
+                                    @if (c.AssignedAnalyst != null)
+                                    {
+                                        <div class="d-flex align-items-center">
+                                            <span class="user-avatar-circle me-2" style="width: 24px; height: 24px; font-size: 0.65rem;">
+                                                @c.AssignedAnalyst.FullName.FirstOrDefault()
+                                            </span>
+                                            <div>
+                                                <div class="small fw-medium text-dark">@c.AssignedAnalyst.FullName</div>
+                                                <div class="text-muted" style="font-size: 0.72rem;">@c.AssignedAnalyst.Email</div>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border">Unassigned</span>
+                                    }
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <div class="small text-muted font-monospace">
+                                        <i class="bi bi-check2-circle text-success me-1"></i>@(c.DateClosed?.ToString("yyyy-MM-dd HH:mm") ?? "N/A")
+                                    </div>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace">
+                                        <i class="bi bi-archive me-1"></i>@(c.DateArchived?.ToString("yyyy-MM-dd HH:mm") ?? "Archived")
+                                    </span>
+                                </td>
+                                <td class="text-end" style="white-space: nowrap;">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-action="Details" asp-route-id="@c.CaseId" class="btn btn-soc-secondary btn-sm" title="View Case Details">
+                                            <i class="bi bi-eye me-1"></i> View
+                                        </a>
+                                        @if (canManageArchive)
+                                        {
+                                            <form asp-action="Unarchive" asp-route-id="@c.CaseId" method="post" class="d-inline"
+                                                  data-confirm="Restore incident case @c.CaseNumber back to the active Cases Ledger?"
+                                                  data-confirm-title="Restore Incident Case"
+                                                  data-confirm-btn="Restore Case"
+                                                  data-confirm-type="success"
+                                                  data-confirm-icon="bi-arrow-counterclockwise">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                <button type="submit" class="btn btn-soc-secondary btn-sm text-success" title="Restore to Active Cases">
+                                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="p-0 border-0">
+                                <div class="soc-empty-state">
+                                    <div class="soc-empty-icon">
+                                        <i class="bi bi-archive"></i>
+                                    </div>
+                                    <div class="soc-empty-title">No Archived Cases Found</div>
+                                    <div class="soc-empty-desc">Closed incident cases that have been preserved for historical auditing will appear here.</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <!-- Archived Alerts Table -->
+        <div class="table-responsive">
+            <table class="soc-table">
+                <thead>
+                    <tr>
+                        <th style="white-space: nowrap;">Alert ID</th>
+                        <th>Alert Title</th>
+                        <th>Severity</th>
+                        <th>Category</th>
+                        <th>Affected Host / IP</th>
+                        <th>Source</th>
+                        <th style="white-space: nowrap;">Date Archived</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.ArchivedAlerts.Any())
+                    {
+                        foreach (var a in Model.ArchivedAlerts)
+                        {
+                            <tr>
+                                <td class="font-monospace fw-semibold text-primary" style="white-space: nowrap;">#@a.AlertId</td>
+                                <td>
+                                    <a asp-controller="Alerts" asp-action="Details" asp-route-id="@a.AlertId" class="fw-semibold text-dark text-decoration-none d-block">
+                                        @a.Title
+                                    </a>
+                                    <span class="text-muted small">
+                                        Rule: @(a.WazuhRuleId ?? "N/A")
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge badge-@a.Severity.ToString().ToLower()">@a.Severity</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border">@a.Category</span>
+                                </td>
+                                <td class="small">
+                                    @if (!string.IsNullOrEmpty(a.SourceIp))
+                                    {
+                                        <span class="ioc-chip copy-trigger mb-1 d-inline-flex" data-copy="@a.SourceIp" title="Click to copy IP">
+                                            <i class="bi bi-hdd-network me-1 text-primary"></i>@a.SourceIp
+                                            <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                        </span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(a.AffectedHost))
+                                    {
+                                        <div class="text-muted small"><i class="bi bi-laptop me-1"></i>@a.AffectedHost</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary-subtle text-secondary border">@a.AlertSource</span>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle font-monospace">
+                                        <i class="bi bi-archive me-1"></i>@(a.DateArchived?.ToString("yyyy-MM-dd HH:mm") ?? "Archived")
+                                    </span>
+                                </td>
+                                <td class="text-end" style="white-space: nowrap;">
+                                    <div class="btn-group btn-group-sm">
+                                        <a asp-controller="Alerts" asp-action="Details" asp-route-id="@a.AlertId" class="btn btn-soc-secondary btn-sm" title="View Alert Details">
+                                            <i class="bi bi-eye me-1"></i> View
+                                        </a>
+                                        @if (canManageArchive)
+                                        {
+                                            <form asp-controller="Alerts" asp-action="Unarchive" asp-route-id="@a.AlertId" method="post" class="d-inline"
+                                                  data-confirm="Restore Alert #@a.AlertId back to active Alerts Triage?"
+                                                  data-confirm-title="Restore Security Alert"
+                                                  data-confirm-btn="Restore Alert"
+                                                  data-confirm-type="success"
+                                                  data-confirm-icon="bi-arrow-counterclockwise">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                                                <button type="submit" class="btn btn-soc-secondary btn-sm text-success" title="Restore Alert">
+                                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="8" class="p-0 border-0">
+                                <div class="soc-empty-state">
+                                    <div class="soc-empty-icon">
+                                        <i class="bi bi-bell-slash"></i>
+                                    </div>
+                                    <div class="soc-empty-title">No Archived Alerts Found</div>
+                                    <div class="soc-empty-desc">Dismissed or resolved security alerts preserved for compliance auditing will appear here.</div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

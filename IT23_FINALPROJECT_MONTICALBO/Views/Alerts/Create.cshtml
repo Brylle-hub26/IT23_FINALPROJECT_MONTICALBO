@@ -1,0 +1,83 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.CreateAlertViewModel
+@{
+    ViewData["Title"] = "Create Manual Alert";
+}
+
+<div class="container-fluid" style="max-width: 750px;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Add Security Alert</h1>
+            <p class="page-subtitle">Manually record a cybersecurity alert from external threat feeds or internal detections.</p>
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-body p-4">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label small fw-medium"></label>
+                    <input asp-for="Title" class="form-control" placeholder="e.g. Unusual outbound SMB traffic on finance workstation" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label small fw-medium"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4" placeholder="Detailed technical description of observed anomaly or threat indicator..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Category" class="form-label small fw-medium"></label>
+                        <select asp-for="Category" class="form-select">
+                            @foreach (var cat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Category" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Severity" class="form-label small fw-medium"></label>
+                        <select asp-for="Severity" class="form-select">
+                            @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                            {
+                                <option value="@sev">@sev</option>
+                            }
+                        </select>
+                        <span asp-validation-for="Severity" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label asp-for="SourceIp" class="form-label small fw-medium"></label>
+                        <input asp-for="SourceIp" class="form-control" placeholder="192.168.1.100" />
+                        <span asp-validation-for="SourceIp" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DestinationIp" class="form-label small fw-medium"></label>
+                        <input asp-for="DestinationIp" class="form-control" placeholder="10.0.0.5" />
+                        <span asp-validation-for="DestinationIp" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="AffectedHost" class="form-label small fw-medium"></label>
+                        <input asp-for="AffectedHost" class="form-control" placeholder="WS-FIN-01.corp" />
+                        <span asp-validation-for="AffectedHost" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Index" class="btn btn-soc-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-soc-primary">Create Security Alert</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

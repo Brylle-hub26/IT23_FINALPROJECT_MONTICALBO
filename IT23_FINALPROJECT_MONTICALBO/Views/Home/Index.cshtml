@@ -1,0 +1,179 @@
+@{
+    ViewData["Title"] = "Home Page";
+}
+
+@{
+    ViewData["Title"] = "SOCdesk Operations Hub";
+}
+
+<div class="container-fluid py-4" style="max-width: 1200px;">
+    <!-- Hero Banner -->
+    <div class="soc-card mb-4 overflow-hidden position-relative" style="background: linear-gradient(135deg, #0B132B 0%, #131E3D 50%, #070B19 100%); color: #fff; border: 1px solid rgba(59, 130, 246, 0.25);">
+        <div class="position-absolute end-0 top-0 bottom-0 d-none d-lg-flex align-items-center pe-5 opacity-25" style="pointer-events: none;">
+            <i class="bi bi-shield-lock" style="font-size: 13rem; color: #3B82F6;"></i>
+        </div>
+        <div class="soc-card-body p-4 p-lg-5 position-relative" style="z-index: 2;">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="badge bg-primary-subtle text-primary border px-3 py-1 fw-semibold">
+                    <span class="live-pulse-dot me-1"></span> DEFENSE ENGINE ACTIVE
+                </span>
+                <span class="badge bg-dark border text-muted px-2 py-1 font-monospace">SOC-2.0-STABLE</span>
+            </div>
+            <h1 class="display-6 fw-bold mb-2 text-white">SOCdesk Sentinel</h1>
+            <p class="text-light opacity-75 fs-5 mb-4" style="max-width: 650px;">
+                Enterprise Security Operations Center Case Management, Wazuh SIEM Threat Ingestion, NIST-Aligned Phase Investigations & Forensic Evidence Vault.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Cases" asp-action="Index" class="btn btn-soc-primary">
+                    <i class="bi bi-folder2-open me-1"></i> Incident Cases
+                </a>
+                <a asp-controller="Alerts" asp-action="Index" class="btn btn-soc-secondary">
+                    <i class="bi bi-bell me-1"></i> Triage Alerts
+                </a>
+                <a asp-controller="Sla" asp-action="Index" class="btn btn-soc-secondary">
+                    <i class="bi bi-clock-history me-1"></i> SLA Monitor
+                </a>
+                <a asp-controller="Reports" asp-action="Index" class="btn btn-soc-secondary">
+                    <i class="bi bi-graph-up-arrow me-1"></i> Security Reports
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Role Portals Grid -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6 col-xl-3">
+            <a asp-controller="Admin" asp-action="Dashboard" class="clickable-card h-100">
+                <div class="soc-card h-100">
+                    <div class="soc-card-body p-4 d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="stat-icon bg-dark text-white rounded-3 p-3 fs-4">
+                                <i class="bi bi-person-gear"></i>
+                            </div>
+                            <span class="badge bg-dark-subtle text-dark border">System Control</span>
+                        </div>
+                        <h5 class="fw-bold mb-1 text-dark">System Administrator</h5>
+                        <p class="text-muted small flex-grow-1">Platform governance, user accounts, audit trail logs, and Wazuh SIEM API connection parameters.</p>
+                        <div class="btn btn-outline-dark btn-sm w-100 mt-3 d-flex align-items-center justify-content-between">
+                            <span>Open Admin Console</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <a asp-controller="SocLead" asp-action="Dashboard" class="clickable-card h-100">
+                <div class="soc-card h-100">
+                    <div class="soc-card-body p-4 d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="stat-icon bg-primary text-white rounded-3 p-3 fs-4">
+                                <i class="bi bi-shield-shaded"></i>
+                            </div>
+                            <span class="badge bg-primary-subtle text-primary border">Operations</span>
+                        </div>
+                        <h5 class="fw-bold mb-1 text-dark">SOC Lead (Admin)</h5>
+                        <p class="text-muted small flex-grow-1">Alert triage, case assignment, analyst workload management, SLA limits, and closure authorizations.</p>
+                        <div class="btn btn-soc-primary btn-sm w-100 mt-3 d-flex align-items-center justify-content-between">
+                            <span>Open SOC Lead</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <a asp-controller="Analyst" asp-action="Dashboard" class="clickable-card h-100">
+                <div class="soc-card h-100">
+                    <div class="soc-card-body p-4 d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="stat-icon bg-info text-dark rounded-3 p-3 fs-4">
+                                <i class="bi bi-search"></i>
+                            </div>
+                            <span class="badge bg-info-subtle text-info border">Investigation</span>
+                        </div>
+                        <h5 class="fw-bold mb-1 text-dark">SOC Analyst</h5>
+                        <p class="text-muted small flex-grow-1">Triage alerts, conduct NIST investigations (Containment, Eradication, Recovery), upload forensic evidence, and request closure.</p>
+                        <div class="btn btn-outline-primary btn-sm w-100 mt-3 d-flex align-items-center justify-content-between">
+                            <span>Open Analyst Center</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <a asp-controller="SecurityOfficer" asp-action="Dashboard" class="clickable-card h-100">
+                <div class="soc-card h-100">
+                    <div class="soc-card-body p-4 d-flex flex-column h-100">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <div class="stat-icon bg-success text-white rounded-3 p-3 fs-4">
+                                <i class="bi bi-shield-check"></i>
+                            </div>
+                            <span class="badge bg-success-subtle text-success border">Auditing</span>
+                        </div>
+                        <h5 class="fw-bold mb-1 text-dark">IT Security Officer</h5>
+                        <p class="text-muted small flex-grow-1">Read-only security posture oversight, incident trends, compliance monitoring, and PDF/CSV reporting.</p>
+                        <div class="btn btn-outline-success btn-sm w-100 mt-3 d-flex align-items-center justify-content-between">
+                            <span>Open Posture Hub</span>
+                            <i class="bi bi-arrow-right"></i>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Security Lifecycle Architecture Banner -->
+    <div class="soc-card">
+        <div class="soc-card-header">
+            <h3 class="soc-card-title">
+                <i class="bi bi-cpu text-primary"></i>
+                <span>NIST SP 800-61 Incident Lifecycle Engine</span>
+            </h3>
+            <span class="badge bg-light text-dark border">Click any phase to navigate</span>
+        </div>
+        <div class="soc-card-body">
+            <div class="row text-center g-3">
+                <div class="col">
+                    <a asp-controller="Alerts" asp-action="Index" class="clickable-card p-3 bg-light rounded border text-decoration-none d-block">
+                        <div class="text-primary fs-3 mb-1"><i class="bi bi-bell-fill"></i></div>
+                        <div class="fw-bold small text-dark">1. Detection & Ingestion</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Wazuh SIEM Rule Alerts</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a asp-controller="Cases" asp-action="Index" class="clickable-card p-3 bg-light rounded border text-decoration-none d-block">
+                        <div class="text-info fs-3 mb-1"><i class="bi bi-binoculars-fill"></i></div>
+                        <div class="fw-bold small text-dark">2. Triage & Scoping</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Severity & SLA Assignment</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a asp-controller="Cases" asp-action="Index" class="clickable-card p-3 bg-light rounded border text-decoration-none d-block">
+                        <div class="text-warning fs-3 mb-1"><i class="bi bi-shield-slash-fill"></i></div>
+                        <div class="fw-bold small text-dark">3. Containment</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Isolate Host & Block IPs</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a asp-controller="Cases" asp-action="Index" class="clickable-card p-3 bg-light rounded border text-decoration-none d-block">
+                        <div class="text-danger fs-3 mb-1"><i class="bi bi-bug-fill"></i></div>
+                        <div class="fw-bold small text-dark">4. Eradication & Recovery</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">Remove Threat & Restore Systems</div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a asp-controller="Reports" asp-action="Index" class="clickable-card p-3 bg-light rounded border text-decoration-none d-block">
+                        <div class="text-success fs-3 mb-1"><i class="bi bi-check-circle-fill"></i></div>
+                        <div class="fw-bold small text-dark">5. Formal Closure</div>
+                        <div class="text-muted" style="font-size: 0.72rem;">SOC Lead Review & Reports</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

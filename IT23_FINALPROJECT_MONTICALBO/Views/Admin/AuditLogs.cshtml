@@ -1,0 +1,131 @@
+@model List<IT23_FINALPROJECT_MONTICALBO.Models.AuditLog>
+@{
+    ViewData["Title"] = "System Audit Logs";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">System-Wide Audit Logs</h1>
+        <p class="page-subtitle">Immutable log records of all system administrative and security operations.</p>
+    </div>
+</div>
+
+<div class="soc-card">
+    <div class="soc-card-body pb-0">
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-10">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Search audit logs by action, user email, details, or entity..." />
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-soc-primary btn-sm w-100">Search</button>
+                <a asp-action="AuditLogs" class="btn btn-soc-secondary btn-sm"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Log ID</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Entity</th>
+                    <th>Details</th>
+                    <th>IP Address</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var log in Model)
+                    {
+                        var badgeClass = "audit-badge-default";
+                        var actionUpper = log.Action.ToUpper();
+                        if (actionUpper.Contains("CREATE") || actionUpper.Contains("REGISTER") || actionUpper.Contains("IMPORT") || actionUpper.Contains("CONVERT"))
+                        {
+                            badgeClass = "audit-badge-create";
+                        }
+                        else if (actionUpper.Contains("UPDATE") || actionUpper.Contains("EDIT") || actionUpper.Contains("ASSIGN") || actionUpper.Contains("PHASE"))
+                        {
+                            badgeClass = "audit-badge-update";
+                        }
+                        else if (actionUpper.Contains("DELETE") || actionUpper.Contains("DEACTIVATE") || actionUpper.Contains("BREACH"))
+                        {
+                            badgeClass = "audit-badge-delete";
+                        }
+                        else if (actionUpper.Contains("LOGIN") || actionUpper.Contains("AUTH") || actionUpper.Contains("PASSWORD"))
+                        {
+                            badgeClass = "audit-badge-auth";
+                        }
+
+                        <tr>
+                            <td class="text-muted small font-monospace">#@log.AuditLogId</td>
+                            <td class="text-muted small font-monospace">@log.TimestampUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>
+                                <div class="fw-semibold">@(log.User?.FullName ?? log.UserEmail ?? "System")</div>
+                                <div class="small text-muted">@log.UserEmail</div>
+                            </td>
+                            <td><span class="audit-badge @badgeClass">@log.Action</span></td>
+                            <td><span class="badge bg-light text-dark border">@log.EntityName #@log.EntityId</span></td>
+                            <td class="small" style="max-width: 380px;">@log.Details</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(log.IpAddress))
+                                {
+                                    <span class="ioc-chip copy-trigger" data-copy="@log.IpAddress" title="Click to copy IP">
+                                        <i class="bi bi-hdd-network me-1 text-primary"></i>@log.IpAddress
+                                        <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted font-monospace">Local</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="p-0 border-0">
+                            <div class="soc-empty-state">
+                                <div class="soc-empty-icon">
+                                    <i class="bi bi-journal-x"></i>
+                                </div>
+                                <div class="soc-empty-title">No Audit Logs Found</div>
+                                <div class="soc-empty-desc">No system audit activities match your active query.</div>
+                                <a asp-action="AuditLogs" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Search
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (ViewBag.TotalPages > 1)
+    {
+        <div class="soc-card-body pt-3 pb-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Showing Page @ViewBag.CurrentPage of @ViewBag.TotalPages (@ViewBag.TotalCount total records)</span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(ViewBag.CurrentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="AuditLogs" asp-route-page="@(ViewBag.CurrentPage - 1)" asp-route-search="@ViewBag.Search">&laquo;</a>
+                </li>
+                @for (int p = 1; p <= ViewBag.TotalPages; p++)
+                {
+                    <li class="page-item @(p == ViewBag.CurrentPage ? "active" : "")">
+                        <a class="page-link" asp-action="AuditLogs" asp-route-page="@p" asp-route-search="@ViewBag.Search">@p</a>
+                    </li>
+                }
+                <li class="page-item @(ViewBag.CurrentPage >= ViewBag.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="AuditLogs" asp-route-page="@(ViewBag.CurrentPage + 1)" asp-route-search="@ViewBag.Search">&raquo;</a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>

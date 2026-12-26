@@ -1,0 +1,153 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.UserListViewModel
+@{
+    ViewData["Title"] = "User Accounts Management";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">User Accounts</h1>
+        <p class="page-subtitle">Manage platform accounts, security roles, and access states.</p>
+    </div>
+    <div>
+        <a asp-action="CreateUser" class="btn btn-soc-primary">
+            <i class="bi bi-person-plus me-1"></i> Add New User
+        </a>
+    </div>
+</div>
+
+<div class="soc-card">
+    <div class="soc-card-body pb-0">
+        <!-- Filter Bar -->
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-5">
+                <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search by name, email, department..." />
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select form-select-sm">
+                    <option value="">All Roles</option>
+                    <option value="System Administrator" selected="@(Model.SelectedRole == "System Administrator")">System Administrator</option>
+                    <option value="Administrator" selected="@(Model.SelectedRole == "Administrator")">Administrator (SOC Lead)</option>
+                    <option value="SOC Analyst" selected="@(Model.SelectedRole == "SOC Analyst")">SOC Analyst</option>
+                    <option value="IT Security Officer" selected="@(Model.SelectedRole == "IT Security Officer")">IT Security Officer</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="activeFilter" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    <option value="true" selected="@(Model.ActiveFilter == true)">Active Only</option>
+                    <option value="false" selected="@(Model.ActiveFilter == false)">Inactive Only</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button type="submit" class="btn btn-soc-primary btn-sm w-100">Filter</button>
+                <a asp-action="Users" class="btn btn-soc-secondary btn-sm"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th>Created (UTC)</th>
+                    <th>Last Login</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Users.Any())
+                {
+                    foreach (var user in Model.Users)
+                    {
+                        var roleBadgeClass = "bg-secondary-subtle text-secondary";
+                        if (user.Role == "System Administrator") { roleBadgeClass = "bg-dark text-white"; }
+                        else if (user.Role == "Administrator") { roleBadgeClass = "bg-primary text-white"; }
+                        else if (user.Role == "SOC Analyst") { roleBadgeClass = "bg-info text-dark"; }
+                        else if (user.Role == "IT Security Officer") { roleBadgeClass = "bg-success text-white"; }
+
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <span class="user-avatar-circle me-2">@user.FullName.FirstOrDefault()</span>
+                                    <div>
+                                        <div class="fw-semibold">@user.FullName</div>
+                                        <div class="small text-muted">@user.Email</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge @roleBadgeClass px-2 py-1">@user.Role</span>
+                            </td>
+                            <td class="text-muted">@(user.Department ?? "Security Operations")</td>
+                            <td>
+                                @if (user.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success border">
+                                        <span class="status-dot status-dot-active"></span>Active
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger border">
+                                        <span class="status-dot status-dot-inactive"></span>Inactive
+                                    </span>
+                                }
+                            </td>
+                            <td class="small text-muted font-monospace">@user.CreatedAtUtc.ToString("yyyy-MM-dd")</td>
+                            <td class="small text-muted font-monospace">@(user.LastLoginAtUtc?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</td>
+                            <td class="text-end">
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-soc-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                        Manage
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0">
+                                        <li>
+                                            <a class="dropdown-item" asp-action="EditUser" asp-route-id="@user.Id">
+                                                <i class="bi bi-pencil me-2 text-primary"></i> Edit Account
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form asp-action="ToggleUserStatus" asp-route-id="@user.Id" method="post"
+                                                  data-confirm="@(user.IsActive ? $"Deactivate account for {user.FullName} ({user.Email})? They will no longer be able to sign in." : $"Reactivate account for {user.FullName} ({user.Email})? They will regain platform access.")"
+                                                  data-confirm-title="@(user.IsActive ? "Deactivate User Account" : "Activate User Account")"
+                                                  data-confirm-btn="@(user.IsActive ? "Deactivate" : "Activate")"
+                                                  data-confirm-type="@(user.IsActive ? "danger" : "success")"
+                                                  data-confirm-icon="@(user.IsActive ? "bi-person-slash" : "bi-person-check-fill")">
+                                                <button type="submit" class="dropdown-item @(user.IsActive ? "text-danger" : "text-success")">
+                                                    <i class="bi @(user.IsActive ? "bi-person-slash" : "bi-person-check") me-2"></i>
+                                                    @(user.IsActive ? "Deactivate Account" : "Activate Account")
+                                                </button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="p-0 border-0">
+                            <div class="soc-empty-state">
+                                <div class="soc-empty-icon">
+                                    <i class="bi bi-people"></i>
+                                </div>
+                                <div class="soc-empty-title">No User Accounts Found</div>
+                                <div class="soc-empty-desc">No accounts match the selected role or filter criteria.</div>
+                                <a asp-action="Users" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

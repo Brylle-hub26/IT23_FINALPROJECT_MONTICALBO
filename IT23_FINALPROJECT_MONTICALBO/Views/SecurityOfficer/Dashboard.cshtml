@@ -1,0 +1,328 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.SecurityOfficerDashboardViewModel
+@{
+    ViewData["Title"] = "Security Posture & Compliance";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title d-flex align-items-center gap-2">
+            <span>Organizational Security Posture</span>
+            <span class="badge bg-secondary-subtle text-secondary border" style="font-size: 0.75rem;">CISO OVERSIGHT</span>
+        </h1>
+        <p class="page-subtitle">Strategic threat intelligence, SLA compliance audits, and organizational incident oversight.</p>
+    </div>
+    <div>
+        <a asp-controller="Reports" asp-action="Index" class="btn btn-soc-primary">
+            <i class="bi bi-file-earmark-bar-graph me-1"></i> Incident Analytics & Export
+        </a>
+    </div>
+</div>
+
+<!-- 4 Clickable Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" class="stat-card-link" title="Click to view all security incident cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Total Security Incidents</span>
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-shield-shaded"></i></div>
+                </div>
+                <div class="stat-value">@Model.TotalIncidents</div>
+                <div class="stat-meta">
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">Verified</span> View All Cases &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="InProgress" class="stat-card-link" title="Click to view active investigation cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Active vs Closed</span>
+                    <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-pie-chart-fill"></i></div>
+                </div>
+                <div class="stat-value text-dark">
+                    @Model.OpenCases <span class="fs-6 text-muted font-normal">/ @Model.ClosedCases</span>
+                </div>
+                <div class="stat-meta">
+                    <span class="badge bg-info-subtle text-info" style="font-size: 0.7rem;">@Model.OpenCases Active</span> View Queue &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Sla" asp-action="Index" class="stat-card-link" title="Click to monitor SLA metrics">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">SLA Compliance Rate</span>
+                    <div class="stat-icon bg-success-subtle text-success"><i class="bi bi-check2-circle"></i></div>
+                </div>
+                <div class="stat-value text-success">@Model.SlaCompliancePercentage%</div>
+                <div class="stat-meta">
+                    <span class="badge bg-success-subtle text-success" style="font-size: 0.7rem;">Target 95%</span> Inspect Metrics &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Sla" asp-action="Index" class="stat-card-link" title="Click to review breached SLA cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Breached Incidents</span>
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-alarm-fill"></i></div>
+                </div>
+                <div class="stat-value text-danger">@Model.BreachedCasesCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-danger-subtle text-danger" style="font-size: 0.7rem;">Exceeded</span> Audit Overdue &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Modern Visual Analytics -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-pie-chart text-danger"></i>
+                    <span>Incidents by Severity</span>
+                </h3>
+            </div>
+            <div class="soc-card-body d-flex flex-column align-items-center justify-content-center p-3">
+                <div style="max-width: 210px; width: 100%;" class="my-2">
+                    <canvas id="severityDonutChart"></canvas>
+                </div>
+
+                <!-- Neatly Arranged Severity Identification Legend Grid (2x2, Chart Interactive) -->
+                <div class="row g-2 w-100 mt-2">
+                    <div class="col-6">
+                        <div role="button" tabindex="0"
+                             onclick="toggleSevSlice('Critical', this)"
+                             onmouseenter="highlightSevSlice('Critical')"
+                             onmouseleave="unhighlightSevSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #EF4444; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">Critical</span>
+                            </div>
+                            <span class="badge bg-danger text-white rounded-pill">@(Model.IncidentsBySeverity.GetValueOrDefault("Critical", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0"
+                             onclick="toggleSevSlice('High', this)"
+                             onmouseenter="highlightSevSlice('High')"
+                             onmouseleave="unhighlightSevSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #F97316; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">High</span>
+                            </div>
+                            <span class="badge bg-warning text-dark rounded-pill">@(Model.IncidentsBySeverity.GetValueOrDefault("High", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0"
+                             onclick="toggleSevSlice('Medium', this)"
+                             onmouseenter="highlightSevSlice('Medium')"
+                             onmouseleave="unhighlightSevSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #F59E0B; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">Medium</span>
+                            </div>
+                            <span class="badge bg-info text-white rounded-pill">@(Model.IncidentsBySeverity.GetValueOrDefault("Medium", 0))</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div role="button" tabindex="0"
+                             onclick="toggleSevSlice('Low', this)"
+                             onmouseenter="highlightSevSlice('Low')"
+                             onmouseleave="unhighlightSevSlice()"
+                             class="d-flex align-items-center justify-content-between p-2 rounded border bg-light role-legend-card" 
+                             title="Click to toggle slice on chart">
+                            <div class="d-flex align-items-center text-truncate me-1">
+                                <span class="rounded-circle me-2 flex-shrink-0" style="width: 10px; height: 10px; background-color: #3B82F6; display: inline-block;"></span>
+                                <span class="small fw-semibold text-truncate">Low</span>
+                            </div>
+                            <span class="badge bg-primary text-white rounded-pill">@(Model.IncidentsBySeverity.GetValueOrDefault("Low", 0))</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-graph-up text-primary"></i>
+                    <span>Incident Frequency & Trends</span>
+                </h3>
+            </div>
+            <div class="soc-card-body d-flex align-items-center justify-content-center">
+                <div style="width: 100%; height: 230px;">
+                    <canvas id="monthlyTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Security Incidents Overview (Read-Only) -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <h3 class="soc-card-title">
+            <i class="bi bi-eye text-primary"></i>
+            <span>Security Incident Oversight (Read-Only Audit Ledger)</span>
+        </h3>
+        <a asp-controller="Cases" asp-action="Index" class="btn btn-link btn-sm p-0 text-decoration-none">Full Case Audit Ledger &rarr;</a>
+    </div>
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Case #</th>
+                    <th>Incident Title</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Assigned Analyst</th>
+                    <th>Date Created</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.RecentSecurityCases)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-bold text-primary text-decoration-none">
+                                @c.CaseNumber
+                            </a>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">@c.Title</div>
+                            <div class="small text-muted text-truncate" style="max-width: 250px;">@c.Description</div>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@c.Category</span></td>
+                        <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                        <td><span class="badge bg-secondary-subtle text-secondary border">@c.Status</span></td>
+                        <td class="small">@(c.AssignedAnalyst?.FullName ?? "Unassigned")</td>
+                        <td class="small text-muted font-monospace">@c.DateCreated.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-end">
+                            <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="btn btn-soc-secondary btn-sm">
+                                <i class="bi bi-eye me-1"></i> Review
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Severity Donut Chart
+        const sevLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IncidentsBySeverity.Keys));
+        const sevValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.IncidentsBySeverity.Values));
+
+        const ctxSev = document.getElementById('severityDonutChart').getContext('2d');
+        const sevChartInstance = new Chart(ctxSev, {
+            type: 'doughnut',
+            data: {
+                labels: sevLabels,
+                datasets: [{
+                    data: sevValues,
+                    backgroundColor: ['#EF4444', '#F97316', '#F59E0B', '#3B82F6'],
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                cutout: '68%',
+                plugins: {
+                    legend: {
+                        display: false // Clean 2x2 identification grid arranged above
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.label + ': ' + context.raw + ' incident' + (context.raw > 1 ? 's' : '');
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        function toggleSevSlice(sevName, element) {
+            const idx = sevLabels.indexOf(sevName);
+            if (idx !== -1) {
+                sevChartInstance.toggleDataVisibility(idx);
+                sevChartInstance.update();
+                const isVisible = sevChartInstance.getDataVisibility(idx);
+                element.classList.toggle('legend-item-disabled', !isVisible);
+            }
+        }
+
+        function highlightSevSlice(sevName) {
+            const idx = sevLabels.indexOf(sevName);
+            if (idx !== -1 && sevChartInstance.getDataVisibility(idx)) {
+                sevChartInstance.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                sevChartInstance.tooltip.setActiveElements([{ datasetIndex: 0, index: idx }]);
+                sevChartInstance.update();
+            }
+        }
+
+        function unhighlightSevSlice() {
+            sevChartInstance.setActiveElements([]);
+            sevChartInstance.tooltip.setActiveElements([]);
+            sevChartInstance.update();
+        }
+
+        // Monthly Trend Chart
+        const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncidentTrends.Keys));
+        const trendValues = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.MonthlyIncidentTrends.Values));
+
+        const ctxTrend = document.getElementById('monthlyTrendChart').getContext('2d');
+        new Chart(ctxTrend, {
+            type: 'bar',
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: 'Recorded Incidents',
+                    data: trendValues,
+                    backgroundColor: '#1E293B',
+                    hoverBackgroundColor: '#2563EB',
+                    borderRadius: 6,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1 },
+                        grid: { color: '#F1F5F9' }
+                    }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+    </script>
+}

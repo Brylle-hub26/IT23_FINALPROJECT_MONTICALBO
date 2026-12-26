@@ -1,0 +1,239 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.TwoFactorSetupViewModel
+@{
+    ViewData["Title"] = "Two-Factor Authentication (2FA)";
+}
+
+<div class="container-fluid" style="max-width: 920px;">
+    <div class="page-header">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+                <h1 class="page-title mb-0">Two-Factor Authentication (Authenticator App)</h1>
+                @if (Model.IsTwoFactorEnabled)
+                {
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                        <i class="bi bi-shield-check me-1"></i> Enabled
+                    </span>
+                }
+                else
+                {
+                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1">
+                        <i class="bi bi-shield-exclamation me-1"></i> Not Enabled
+                    </span>
+                }
+            </div>
+            <p class="page-subtitle">Protect your SOC account with rotating 6-digit TOTP codes from Google Authenticator, Microsoft Authenticator, or Authy.</p>
+        </div>
+        <div>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-soc-secondary">
+                <i class="bi bi-arrow-left me-1"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Newly Generated Recovery Codes Banner -->
+    @if (Model.RecoveryCodes != null && Model.RecoveryCodes.Any())
+    {
+        <div class="soc-card mb-4 border-warning">
+            <div class="soc-card-header bg-warning-subtle">
+                <h3 class="soc-card-title text-warning-emphasis mb-0">
+                    <i class="bi bi-key-fill me-1"></i> Save Your Backup Recovery Codes
+                </h3>
+                <button type="button" id="copyRecoveryBtn" class="btn btn-sm btn-warning text-dark fw-semibold" onclick="copyRecoveryCodes(this)">
+                    <i class="bi bi-copy me-1"></i> Copy All Codes
+                </button>
+            </div>
+            <div class="soc-card-body">
+                <p class="small text-muted mb-3">
+                    Store these single-use recovery codes in a secure password manager. If you lose access to your authenticator device, you can use any of these codes to sign in.
+                </p>
+                <div class="row g-2" id="recoveryCodesGrid">
+                    @foreach (var code in Model.RecoveryCodes)
+                    {
+                        <div class="col-6 col-md-3">
+                            <div class="p-2 bg-light border rounded text-center font-monospace fw-bold text-dark small">
+                                @code
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (!Model.IsTwoFactorEnabled)
+    {
+        <!-- Setup Wizard Card -->
+        <div class="soc-card">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-qr-code-scan text-primary me-1"></i> Configure Authenticator App
+                </h3>
+            </div>
+            <div class="soc-card-body p-4">
+                <div class="row g-4 align-items-center">
+                    <!-- Left: QR Code -->
+                    <div class="col-md-5 text-center border-end">
+                        <div class="p-3 bg-white border rounded-4 d-inline-block shadow-sm mb-3">
+                            @Html.Raw(Model.QrCodeSvg)
+                        </div>
+                        <div class="small fw-semibold text-dark mb-1">Scan with Authenticator App</div>
+                        <div class="text-muted small mb-2">Or enter this setup key manually:</div>
+                        <div class="ioc-chip copy-trigger d-inline-flex align-items-center px-3 py-2" data-copy="@Model.SharedKey.Replace(" ", "")" title="Click to copy setup key">
+                            <span class="font-monospace fw-bold text-primary small">@Model.SharedKey</span>
+                            <span class="copy-btn ms-2"><i class="bi bi-copy"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Right: Steps & 6-Digit Verification -->
+                    <div class="col-md-7">
+                        <ol class="small text-muted ps-3 mb-4" style="line-height: 1.75;">
+                            <li>Install <strong>Google Authenticator</strong>, <strong>Microsoft Authenticator</strong>, or <strong>Authy</strong> on your phone.</li>
+                            <li>Tap <strong>Add Account (+ / Scan QR Code)</strong> and scan the QR code shown on the left (or paste the manual key).</li>
+                            <li>Enter the <strong>6-digit verification code</strong> displayed on your phone below to activate 2FA.</li>
+                        </ol>
+
+                        <form asp-action="EnableAuthenticator" method="post">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                            <div class="mb-3">
+                                <label asp-for="VerificationCode" class="form-label small fw-semibold text-secondary"></label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light text-primary"><i class="bi bi-shield-lock"></i></span>
+                                    <input asp-for="VerificationCode"
+                                           class="form-control font-monospace fw-bold"
+                                           style="letter-spacing: 0.25em; max-width: 240px;"
+                                           autocomplete="off"
+                                           inputmode="numeric"
+                                           maxlength="7"
+                                           placeholder="123456" />
+                                </div>
+                                <span asp-validation-for="VerificationCode" class="text-danger small"></span>
+                            </div>
+
+                            <div class="d-flex gap-2 flex-wrap">
+                                <button type="submit" class="btn btn-soc-primary">
+                                    <i class="bi bi-shield-check me-1"></i> Verify &amp; Enable 2FA
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Active 2FA Management Card -->
+        <div class="row g-4">
+            <div class="col-md-7">
+                <div class="soc-card h-100">
+                    <div class="soc-card-header">
+                        <h3 class="soc-card-title">
+                            <i class="bi bi-shield-fill-check text-success me-1"></i> Authenticator Status
+                        </h3>
+                    </div>
+                    <div class="soc-card-body p-4">
+                        <div class="d-flex align-items-start gap-3 mb-4">
+                            <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                                <i class="bi bi-phone-fill"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold text-dark">Two-Factor Authentication is Active</div>
+                                <div class="small text-muted mt-1">
+                                    Every login requires your corporate password plus a rotating 6-digit verification token from your linked authenticator app.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-light border rounded-3 mb-4 d-flex align-items-center justify-content-between">
+                            <div>
+                                <div class="small fw-semibold text-dark">Backup Recovery Codes Remaining</div>
+                                <div class="text-muted" style="font-size: 0.78rem;">Used if your phone or authenticator app is lost.</div>
+                            </div>
+                            <span class="badge @(Model.RecoveryCodesLeft <= 3 ? "bg-danger" : "bg-primary") rounded-pill fs-6 px-3">
+                                @Model.RecoveryCodesLeft
+                            </span>
+                        </div>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            <form asp-action="GenerateRecoveryCodes" method="post" class="d-inline"
+                                  data-confirm="Generate 10 new single-use recovery codes? Any previously unused recovery codes will be invalidated."
+                                  data-confirm-title="Regenerate Recovery Codes"
+                                  data-confirm-btn="Generate Codes"
+                                  data-confirm-type="primary"
+                                  data-confirm-icon="bi-key-fill">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-soc-primary btn-sm">
+                                    <i class="bi bi-key me-1"></i> Generate New Recovery Codes
+                                </button>
+                            </form>
+
+                            <form asp-action="ResetAuthenticator" method="post" class="d-inline"
+                                  data-confirm="Resetting your authenticator key will temporarily disable 2FA until you scan the new QR code in your app."
+                                  data-confirm-title="Reset Authenticator Key"
+                                  data-confirm-btn="Reset Key"
+                                  data-confirm-type="warning"
+                                  data-confirm-icon="bi-arrow-repeat">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Reset Key / Re-link Device
+                                </button>
+                            </form>
+
+                            <form asp-action="DisableTwoFactor" method="post" class="d-inline"
+                                  data-confirm="Disable Two-Factor Authentication on your account? Your console login will rely solely on your password."
+                                  data-confirm-title="Disable 2FA"
+                                  data-confirm-btn="Disable 2FA"
+                                  data-confirm-type="danger"
+                                  data-confirm-icon="bi-shield-slash-fill">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-shield-slash me-1"></i> Disable 2FA
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-5">
+                <div class="soc-card h-100">
+                    <div class="soc-card-header">
+                        <h3 class="soc-card-title">
+                            <i class="bi bi-qr-code text-primary me-1"></i> Device Key Reference
+                        </h3>
+                    </div>
+                    <div class="soc-card-body p-4 text-center">
+                        <div class="p-2 bg-white border rounded-3 d-inline-block mb-3">
+                            @Html.Raw(Model.QrCodeSvg)
+                        </div>
+                        <div class="small text-muted mb-2">Current Manual Secret Key:</div>
+                        <div class="ioc-chip copy-trigger d-inline-flex align-items-center px-2 py-1" data-copy="@Model.SharedKey.Replace(" ", "")" title="Click to copy setup key">
+                            <span class="font-monospace small text-primary">@Model.SharedKey</span>
+                            <span class="copy-btn ms-2"><i class="bi bi-copy"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function copyRecoveryCodes(btn) {
+            const grid = document.getElementById('recoveryCodesGrid');
+            if (!grid) return;
+            const codes = Array.from(grid.querySelectorAll('div.font-monospace')).map(el => el.textContent.trim()).join('\n');
+            navigator.clipboard.writeText(codes).then(() => {
+                if (btn) {
+                    const original = btn.innerHTML;
+                    btn.innerHTML = '<i class="bi bi-check2 me-1"></i> Copied to Clipboard';
+                    setTimeout(() => { btn.innerHTML = original; }, 2000);
+                }
+            });
+        }
+    </script>
+}

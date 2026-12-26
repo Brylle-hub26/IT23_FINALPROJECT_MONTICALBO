@@ -1,0 +1,78 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.EditUserViewModel
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<div class="container-fluid" style="max-width: 700px;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Edit User Account</h1>
+            <p class="page-subtitle">Update account details, role assignments, or active status.</p>
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-body p-4">
+            <form asp-action="EditUser" method="post">
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="FullName" class="form-label small fw-medium"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Email" class="form-label small fw-medium"></label>
+                        <input asp-for="Email" class="form-control" readonly />
+                        <span asp-validation-for="Email" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label asp-for="Role" class="form-label small fw-medium"></label>
+                        <select asp-for="Role" class="form-select">
+                            @if (Model.Role == "System Administrator")
+                            {
+                                <option value="System Administrator">System Administrator</option>
+                            }
+                            <option value="Administrator">Administrator (SOC Lead)</option>
+                            <option value="SOC Analyst">SOC Analyst</option>
+                            <option value="IT Security Officer">IT Security Officer</option>
+                        </select>
+                        <span asp-validation-for="Role" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="RoleTitle" class="form-label small fw-medium"></label>
+                        <input asp-for="RoleTitle" class="form-control" />
+                        <span asp-validation-for="RoleTitle" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Department" class="form-label small fw-medium"></label>
+                    <input asp-for="Department" class="form-control" />
+                    <span asp-validation-for="Department" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                        <label asp-for="IsActive" class="form-check-label fw-medium"></label>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Users" class="btn btn-soc-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-soc-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

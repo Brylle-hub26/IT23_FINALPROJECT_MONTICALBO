@@ -1,0 +1,96 @@
+@model IT23_FINALPROJECT_MONTICALBO.Models.Alert
+@{
+    ViewData["Title"] = $"Edit Alert #{Model.AlertId}";
+}
+
+<div class="container-fluid" style="max-width: 750px;">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Edit Security Alert</h1>
+            <p class="page-subtitle">Modify parameters and classification for Alert #@Model.AlertId.</p>
+        </div>
+    </div>
+
+    <div class="soc-card">
+        <div class="soc-card-body p-4">
+            <form asp-action="Edit" method="post">
+                <input type="hidden" asp-for="AlertId" />
+                <input type="hidden" asp-for="WazuhAlertId" />
+                <input type="hidden" asp-for="WazuhRuleId" />
+                <input type="hidden" asp-for="AlertSource" />
+                <input type="hidden" asp-for="DateImported" />
+                <input type="hidden" asp-for="DetectionTimestamp" />
+                <input type="hidden" asp-for="IsConvertedToCase" />
+                <input type="hidden" asp-for="CaseId" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small mb-3"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label small fw-medium"></label>
+                    <input asp-for="Title" class="form-control" />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label small fw-medium"></label>
+                    <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label asp-for="Category" class="form-label small fw-medium"></label>
+                        <select asp-for="Category" class="form-select">
+                            @foreach (var cat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Severity" class="form-label small fw-medium"></label>
+                        <select asp-for="Severity" class="form-select">
+                            @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                            {
+                                <option value="@sev">@sev</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Status" class="form-label small fw-medium"></label>
+                        <select asp-for="Status" class="form-select">
+                            @foreach (var stat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertStatus>())
+                            {
+                                <option value="@stat">@stat</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label asp-for="SourceIp" class="form-label small fw-medium"></label>
+                        <input asp-for="SourceIp" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DestinationIp" class="form-label small fw-medium"></label>
+                        <input asp-for="DestinationIp" class="form-control" />
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="AffectedHost" class="form-label small fw-medium"></label>
+                        <input asp-for="AffectedHost" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="Details" asp-route-id="@Model.AlertId" class="btn btn-soc-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-soc-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

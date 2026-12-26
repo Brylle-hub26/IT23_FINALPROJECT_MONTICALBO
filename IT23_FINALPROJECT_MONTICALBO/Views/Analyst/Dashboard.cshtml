@@ -1,0 +1,241 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.AnalystDashboardViewModel
+@{
+    ViewData["Title"] = "SOC Analyst Workspace";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title d-flex align-items-center gap-2">
+            <span>Analyst Incident Console</span>
+            <span class="badge bg-success-subtle text-success border" style="font-size: 0.75rem;">QUEUE ACTIVE</span>
+        </h1>
+        <p class="page-subtitle">Your assigned incident investigations, forensic artifact analysis, and phase remediation milestones.</p>
+    </div>
+    <div>
+        <a asp-controller="Cases" asp-action="Index" class="btn btn-soc-primary">
+            <i class="bi bi-folder2 me-1"></i> View Assigned Queue
+        </a>
+    </div>
+</div>
+
+<!-- 4 Clickable Modern Stat Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" class="stat-card-link" title="Click to view all my assigned cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Assigned Queue</span>
+                    <div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-folder-check"></i></div>
+                </div>
+                <div class="stat-value">@Model.MyAssignedCasesCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-primary-subtle text-primary" style="font-size: 0.7rem;">Active</span> View Worklist &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="InProgress" class="stat-card-link" title="Click to view cases in progress">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Active Triage</span>
+                    <div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div>
+                </div>
+                <div class="stat-value text-warning">@Model.InProgressCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-warning-subtle text-warning" style="font-size: 0.7rem;">Phases</span> Under Containment &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" asp-route-status="PendingClosureApproval" class="stat-card-link" title="Click to view cases awaiting approval">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Awaiting Approval</span>
+                    <div class="stat-icon bg-info-subtle text-info"><i class="bi bi-check-circle"></i></div>
+                </div>
+                <div class="stat-value text-info">@Model.PendingClosureCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-info-subtle text-info" style="font-size: 0.7rem;">Review</span> Submitted to SOC Lead &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Cases" asp-action="Index" asp-route-severity="Critical" class="stat-card-link" title="Click to view critical urgency cases">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-title">Critical Urgency</span>
+                    <div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-lightning-charge-fill"></i></div>
+                </div>
+                <div class="stat-value text-danger">@Model.CriticalAssignedCount</div>
+                <div class="stat-meta">
+                    <span class="badge bg-danger-subtle text-danger" style="font-size: 0.7rem;">Immediate</span> 1-Hour SLA Limit &rarr;
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Upcoming SLA Deadlines Countdown -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-clock-history text-danger"></i>
+                    <span>Upcoming SLA Target Deadlines</span>
+                </h3>
+            </div>
+            <div class="table-responsive">
+                <table class="soc-table">
+                    <thead>
+                        <tr>
+                            <th>Case #</th>
+                            <th>Severity</th>
+                            <th>SLA Target</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.UpcomingSlaDeadlines.Any())
+                        {
+                            foreach (var c in Model.UpcomingSlaDeadlines)
+                            {
+                                var isBreached = c.SlaDeadlineUtc.HasValue && DateTime.UtcNow > c.SlaDeadlineUtc.Value;
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-bold text-primary text-decoration-none">
+                                            @c.CaseNumber
+                                        </a>
+                                        <div class="small text-muted text-truncate" style="max-width: 170px;">@c.Title</div>
+                                    </td>
+                                    <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                                    <td class="small font-monospace">
+                                        @c.SlaDeadlineUtc?.ToString("MMM dd, HH:mm UTC")
+                                    </td>
+                                    <td>
+                                        @if (isBreached)
+                                        {
+                                            <span class="badge badge-sla-breached">BREACHED</span>
+                                        }
+                                        else
+                                        {
+                                            var remainingHours = (int)((c.SlaDeadlineUtc!.Value - DateTime.UtcNow).TotalHours);
+                                            <span class="badge badge-sla-ok">@remainingHours h remaining</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-4">
+                                    <i class="bi bi-check2-circle text-success fs-3 d-block mb-1"></i>
+                                    No pending deadline pressures in your assigned queue.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Recent Investigation Notes -->
+    <div class="col-lg-6">
+        <div class="soc-card h-100 mb-0">
+            <div class="soc-card-header">
+                <h3 class="soc-card-title">
+                    <i class="bi bi-journal-text text-primary"></i>
+                    <span>My Recent Forensic Notes</span>
+                </h3>
+            </div>
+            <div class="soc-card-body">
+                @if (Model.MyRecentNotes.Any())
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var note in Model.MyRecentNotes)
+                        {
+                            <div class="list-group-item px-0 py-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <a asp-controller="Cases" asp-action="Details" asp-route-id="@note.CaseId" class="fw-bold text-decoration-none small text-primary">
+                                        @note.Case?.CaseNumber
+                                    </a>
+                                    <span class="badge bg-light text-muted border font-monospace" style="font-size: 0.7rem;">@note.Phase</span>
+                                </div>
+                                <div class="small text-dark mb-1" style="line-height: 1.5;">@note.Content</div>
+                                <div class="text-muted font-monospace" style="font-size: 0.7rem;">@note.CreatedAtUtc.ToString("MMM dd, HH:mm UTC")</div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">No notes recorded yet in your active investigations.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- My Assigned Cases Table -->
+<div class="soc-card">
+    <div class="soc-card-header">
+        <h3 class="soc-card-title">
+            <i class="bi bi-card-checklist text-primary"></i>
+            <span>Assigned Incident Case Ledger</span>
+        </h3>
+    </div>
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Case #</th>
+                    <th>Incident Title</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Current Phase</th>
+                    <th>Case Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.MyCases.Any())
+                {
+                    foreach (var c in Model.MyCases)
+                    {
+                        <tr>
+                            <td>
+                                <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="fw-bold text-primary text-decoration-none">
+                                    @c.CaseNumber
+                                </a>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@c.Title</div>
+                                <div class="small text-muted text-truncate" style="max-width: 250px;">@c.Description</div>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@c.Category</span></td>
+                            <td><span class="badge badge-@c.Severity.ToString().ToLower()">@c.Severity</span></td>
+                            <td><span class="badge bg-primary-subtle text-primary border">@c.CurrentPhase</span></td>
+                            <td><span class="badge bg-secondary-subtle text-secondary border">@c.Status</span></td>
+                            <td class="text-end">
+                                <a asp-controller="Cases" asp-action="Details" asp-route-id="@c.CaseId" class="btn btn-soc-primary btn-sm">
+                                    <i class="bi bi-search me-1"></i> Investigate
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">You have no active cases assigned to your account.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

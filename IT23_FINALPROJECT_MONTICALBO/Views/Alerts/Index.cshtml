@@ -1,0 +1,350 @@
+@model IT23_FINALPROJECT_MONTICALBO.ViewModels.AlertListViewModel
+@{
+    ViewData["Title"] = "Alerts Management";
+    var isLead = User.IsInRole("Administrator");
+    var isSysAdmin = User.IsInRole("System Administrator");
+    var monitor = Model.NetworkMonitor;
+    var latestAlertId = Model.Alerts.FirstOrDefault()?.AlertId ?? 0;
+}
+
+<div class="page-header">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+            <h1 class="page-title mb-0">Alerts Management</h1>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 d-inline-flex align-items-center gap-1">
+                <span class="live-pulse-dot"></span> Auto-Detection Active (@(monitor?.ScanIntervalSeconds ?? 30)s)
+            </span>
+        </div>
+        <p class="page-subtitle">Continuous automatic threat detection monitoring all computers and devices connected to your network IP range.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        @if (isLead || isSysAdmin)
+        {
+            <form asp-action="ScanNetwork" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-soc-primary" title="Run an immediate scan across all connected network devices">
+                    <i class="bi bi-radar me-1"></i> Scan Network Now
+                </button>
+            </form>
+            <a asp-action="Create" class="btn btn-soc-secondary">
+                <i class="bi bi-plus-lg me-1"></i> Add Manual Alert
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Live Auto-Detected Network Refresh Banner (hidden until new alert arrives) -->
+<div id="liveAlertBanner" class="alert alert-warning border-warning shadow-sm d-none align-items-center justify-content-between mb-3" role="alert">
+    <div>
+        <i class="bi bi-broadcast-pin me-2 text-danger"></i>
+        <strong>New Suspicious Network Activity Detected!</strong> The background monitor logged new alert(s) on your connected devices.
+    </div>
+    <button type="button" class="btn btn-sm btn-warning fw-semibold" onclick="window.location.reload();">
+        <i class="bi bi-arrow-clockwise me-1"></i> Refresh Alerts
+    </button>
+</div>
+
+<!-- Autonomous Network & Connected Devices Monitor Card -->
+@if (monitor != null)
+{
+    <div class="soc-card mb-4">
+        <div class="soc-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h3 class="soc-card-title mb-0">
+                    <i class="bi bi-router-fill text-primary me-1"></i>
+                    <span>Connected Network Devices &amp; IP Auto-Monitor</span>
+                </h3>
+                <div class="text-muted small mt-1" id="monitorSummaryText">
+                    @monitor.LastScanSummary
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-light text-dark border font-monospace" title="Active Monitored Subnet">
+                    <i class="bi bi-diagram-3 me-1 text-primary"></i>@monitor.SubnetCidr
+                </span>
+                <button class="btn btn-soc-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#connectedDevicesCollapse" aria-expanded="false">
+                    <i class="bi bi-pc-display-horizontal me-1"></i>
+                    Devices (<span id="monitorDeviceCount">@monitor.TotalDevicesDetected</span>)
+                    @if (monitor.SuspiciousDeviceCount > 0)
+                    {
+                        <span class="badge bg-danger ms-1">@monitor.SuspiciousDeviceCount Flagged</span>
+                    }
+                </button>
+            </div>
+        </div>
+        <div class="soc-card-body py-2 px-3 bg-light border-bottom d-flex flex-wrap gap-4 align-items-center small text-muted">
+            <div>
+                <i class="bi bi-hdd-network me-1 text-primary"></i>
+                Sensor Host: <strong class="text-dark">@monitor.SensorHostName</strong> (<span class="font-monospace">@monitor.SensorIpAddress</span>)
+            </div>
+            <div>
+                <i class="bi bi-signpost-split me-1 text-primary"></i>
+                Gateway: <strong class="text-dark font-monospace">@monitor.GatewayIpAddress</strong>
+            </div>
+            <div>
+                <i class="bi bi-clock-history me-1 text-success"></i>
+                Last Auto-Scan: <strong class="text-dark font-monospace" id="monitorLastScanUtc">@(monitor.LastScanUtc?.ToString("yyyy-MM-dd HH:mm:ss 'UTC'") ?? "Scanning...")</strong>
+            </div>
+        </div>
+        <div class="collapse" id="connectedDevicesCollapse">
+            <div class="table-responsive">
+                <table class="soc-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Device / Hostname</th>
+                            <th>IP Address</th>
+                            <th>MAC Address</th>
+                            <th>Role / Type</th>
+                            <th>Detected Ports</th>
+                            <th>Security State &amp; Findings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (monitor.ConnectedDevices.Any())
+                        {
+                            foreach (var dev in monitor.ConnectedDevices)
+                            {
+                                <tr>
+                                    <td class="fw-semibold text-dark">
+                                        <i class="bi @(dev.DeviceType.Contains("Gateway") ? "bi-router" : "bi-pc-display") me-1 text-primary"></i>
+                                        @dev.Hostname
+                                    </td>
+                                    <td>
+                                        <span class="ioc-chip copy-trigger" data-copy="@dev.IpAddress" title="Click to copy IP">
+                                            @dev.IpAddress
+                                            <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                        </span>
+                                    </td>
+                                    <td class="font-monospace small text-muted">@dev.MacAddress</td>
+                                    <td><span class="badge bg-light text-dark border">@dev.DeviceType</span></td>
+                                    <td class="font-monospace small">
+                                        @if (dev.ExposedPorts.Any())
+                                        {
+                                            @string.Join(", ", dev.ExposedPorts)
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">None exposed</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (dev.IsSuspicious)
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle me-1">
+                                                <i class="bi bi-exclamation-triangle-fill me-1"></i>Suspicious
+                                            </span>
+                                            <span class="small text-danger fw-medium">@dev.FindingSummary</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle me-1">
+                                                <i class="bi bi-shield-check me-1"></i>Clean
+                                            </span>
+                                            <span class="small text-muted">@dev.FindingSummary</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-3 small">
+                                    No network neighbor devices recorded yet. Automatic discovery runs every 30 seconds.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="soc-card">
+    <div class="soc-card-body pb-0">
+        <!-- Search and Filter Form -->
+        <form method="get" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="text" name="search" value="@Model.Search" class="form-control form-control-sm" placeholder="Search title, IP, host, Wazuh rule..." />
+            </div>
+            <div class="col-md-2">
+                <select name="category" class="form-select form-select-sm">
+                    <option value="">All Categories</option>
+                    @foreach (var cat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertCategory>())
+                    {
+                        <option value="@cat" selected="@(Model.Category == cat)">@cat</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="severity" class="form-select form-select-sm">
+                    <option value="">All Severities</option>
+                    @foreach (var sev in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.SeverityLevel>())
+                    {
+                        <option value="@sev" selected="@(Model.Severity == sev)">@sev</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="status" class="form-select form-select-sm">
+                    <option value="">All Statuses</option>
+                    @foreach (var stat in Enum.GetValues<IT23_FINALPROJECT_MONTICALBO.Models.Enums.AlertStatus>())
+                    {
+                        <option value="@stat" selected="@(Model.Status == stat)">@stat</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-1">
+                <button type="submit" class="btn btn-soc-primary btn-sm flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn btn-soc-secondary btn-sm"><i class="bi bi-x-circle"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="soc-table">
+            <thead>
+                <tr>
+                    <th>Alert ID</th>
+                    <th>Alert Title</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Source IP / Host</th>
+                    <th>Source</th>
+                    <th>Status</th>
+                    <th>Detected (UTC)</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Alerts.Any())
+                {
+                    foreach (var a in Model.Alerts)
+                    {
+                        <tr>
+                            <td class="font-monospace fw-semibold text-primary">#@a.AlertId</td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@a.AlertId" class="fw-semibold text-dark text-decoration-none">
+                                    @a.Title
+                                </a>
+                                @if (a.IsConvertedToCase && a.CaseId.HasValue)
+                                {
+                                    <a asp-controller="Cases" asp-action="Details" asp-route-id="@a.CaseId.Value" class="badge bg-success-subtle text-success border text-decoration-none ms-1" style="font-size: 0.7rem;">
+                                        <i class="bi bi-folder-check me-1"></i>Case #@a.CaseId
+                                    </a>
+                                }
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@a.Category</span></td>
+                            <td><span class="badge badge-@a.Severity.ToString().ToLower()">@a.Severity</span></td>
+                            <td class="small">
+                                @if (!string.IsNullOrEmpty(a.SourceIp))
+                                {
+                                    <span class="ioc-chip copy-trigger mb-1 d-inline-flex" data-copy="@a.SourceIp" title="Click to copy IP">
+                                        <i class="bi bi-hdd-network me-1 text-primary"></i>@a.SourceIp
+                                        <span class="copy-btn"><i class="bi bi-copy"></i></span>
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">N/A</span>
+                                }
+                                @if (!string.IsNullOrEmpty(a.AffectedHost))
+                                {
+                                    <div class="text-muted d-flex align-items-center gap-1 mt-1" style="font-size: 0.75rem;">
+                                        <i class="bi bi-laptop"></i>
+                                        <span class="text-truncate" style="max-width: 140px;" title="@a.AffectedHost">@a.AffectedHost</span>
+                                    </div>
+                                }
+                            </td>
+                            <td><span class="badge bg-secondary-subtle text-secondary border">@a.AlertSource</span></td>
+                            <td><span class="badge bg-light text-muted border">@a.Status</span></td>
+                            <td class="small text-muted font-monospace">@a.DetectionTimestamp.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@a.AlertId" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-eye me-1"></i> Details
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="p-0 border-0">
+                            <div class="soc-empty-state">
+                                <div class="soc-empty-icon">
+                                    <i class="bi bi-shield-check"></i>
+                                </div>
+                                <div class="soc-empty-title">No Security Alerts Found</div>
+                                <div class="soc-empty-desc">Automatic network threat detection is actively monitoring all connected endpoints. There are no security alerts matching your current filter criteria.</div>
+                                <a asp-action="Index" class="btn btn-soc-secondary btn-sm">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i> Reset Filters
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    @if (Model.TotalPages > 1)
+    {
+        <div class="soc-card-body pt-3 pb-3 border-top d-flex justify-content-between align-items-center">
+            <span class="text-muted small">Page @Model.CurrentPage of @Model.TotalPages (@Model.TotalCount total alerts)</span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage - 1)" asp-route-search="@Model.Search">&laquo;</a>
+                </li>
+                @for (int p = 1; p <= Model.TotalPages; p++)
+                {
+                    <li class="page-item @(p == Model.CurrentPage ? "active" : "")">
+                        <a class="page-link" asp-action="Index" asp-route-page="@p" asp-route-search="@Model.Search">@p</a>
+                    </li>
+                }
+                <li class="page-item @(Model.CurrentPage >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" asp-action="Index" asp-route-page="@(Model.CurrentPage + 1)" asp-route-search="@Model.Search">&raquo;</a>
+                </li>
+            </ul>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const initialLatestId = @latestAlertId;
+            const liveUrl = '@Url.Action("LiveStatus", "Alerts")';
+
+            async function pollNetworkMonitor() {
+                try {
+                    const res = await fetch(liveUrl, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    const scanEl = document.getElementById('monitorLastScanUtc');
+                    const devEl = document.getElementById('monitorDeviceCount');
+                    const sumEl = document.getElementById('monitorSummaryText');
+
+                    if (scanEl && data.lastScanUtc) scanEl.textContent = data.lastScanUtc;
+                    if (devEl && typeof data.totalDevices === 'number') devEl.textContent = data.totalDevices;
+                    if (sumEl && data.summary) sumEl.textContent = data.summary;
+
+                    if (data.latestAlertId && data.latestAlertId > initialLatestId) {
+                        const banner = document.getElementById('liveAlertBanner');
+                        if (banner) {
+                            banner.classList.remove('d-none');
+                            banner.classList.add('d-flex');
+                        }
+                    }
+                } catch (e) {
+                    // Ignore transient network polling errors
+                }
+            }
+
+            setInterval(pollNetworkMonitor, 20000);
+        })();
+    </script>
+}

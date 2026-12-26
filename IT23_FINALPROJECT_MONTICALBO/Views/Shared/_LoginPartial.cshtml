@@ -1,0 +1,64 @@
+@using Microsoft.AspNetCore.Identity
+@using IT23_FINALPROJECT_MONTICALBO.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+
+<ul class="navbar-nav align-items-center">
+@if (SignInManager.IsSignedIn(User))
+{
+    var currentUser = await UserManager.GetUserAsync(User);
+    var roles = currentUser != null ? await UserManager.GetRolesAsync(currentUser) : new List<string>();
+    var primaryRole = roles.FirstOrDefault() ?? "User";
+
+    <li class="nav-item dropdown">
+        <a class="nav-link dropdown-toggle d-flex align-items-center text-dark" href="#" id="navbarUserDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="user-avatar-circle me-2">@(currentUser?.FullName?.FirstOrDefault() ?? 'U')</span>
+            <div class="d-none d-md-block text-start">
+                <span class="d-block fw-semibold text-truncate small" style="max-width: 150px;">@(currentUser?.FullName ?? User.Identity?.Name)</span>
+                <span class="badge bg-secondary-subtle text-secondary border role-badge">@primaryRole</span>
+            </div>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" aria-labelledby="navbarUserDropdown">
+            <li class="dropdown-header">
+                <strong>@(currentUser?.FullName ?? "User")</strong>
+                <div class="small text-muted">@User.Identity?.Name</div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <a class="dropdown-item d-flex align-items-center justify-content-between" asp-controller="Account" asp-action="TwoFactorAuthentication">
+                    <span><i class="bi bi-qr-code-scan me-2 text-success"></i> Two-Factor Auth (2FA)</span>
+                    @if (currentUser?.TwoFactorEnabled == true)
+                    {
+                        <span class="badge bg-success-subtle text-success border border-success-subtle ms-2" style="font-size: 0.65rem;">ON</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-light text-muted border ms-2" style="font-size: 0.65rem;">OFF</span>
+                    }
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                    <i class="bi bi-shield-lock me-2 text-primary"></i> Change Password
+                </a>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <form class="form-inline" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="dropdown-item text-danger">
+                        <i class="bi bi-box-arrow-right me-2"></i> Sign Out
+                    </button>
+                </form>
+            </li>
+        </ul>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark fw-medium" asp-controller="Account" asp-action="Login">
+            <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+        </a>
+    </li>
+}
+</ul>

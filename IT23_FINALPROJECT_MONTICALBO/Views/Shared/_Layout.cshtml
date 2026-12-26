@@ -1,0 +1,226 @@
+@using Microsoft.AspNetCore.Identity
+@using IT23_FINALPROJECT_MONTICALBO.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var currentUser = SignInManager.IsSignedIn(User) ? await UserManager.GetUserAsync(User) : null;
+    var isSysAdmin = User.IsInRole("System Administrator");
+    var isLead = User.IsInRole("Administrator");
+    var isAnalyst = User.IsInRole("SOC Analyst");
+    var isOfficer = User.IsInRole("IT Security Officer");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SOCdesk Case Management</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    @if (SignInManager.IsSignedIn(User))
+    {
+        <div class="app-wrapper">
+            <!-- Modern Clean Light SaaS Sidebar -->
+            <aside class="app-sidebar" id="appSidebar">
+                <a class="sidebar-brand" asp-controller="Home" asp-action="Index">
+                    <span class="brand-icon-wrapper">
+                        <i class="bi bi-shield-shaded"></i>
+                    </span>
+                    <span>SOCdesk</span>
+                    <span class="brand-badge">SOC 2.0</span>
+                </a>
+
+                <div class="sidebar-nav">
+                    <!-- Primary Navigation: Role Workspace & Core Incident Operations -->
+                    @if (isSysAdmin)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Admin" && ViewContext.RouteData.Values["Action"]?.ToString() == "Dashboard" ? "active" : "")" asp-controller="Admin" asp-action="Dashboard">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    }
+                    @if (isLead)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "SocLead" ? "active" : "")" asp-controller="SocLead" asp-action="Dashboard">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    }
+                    @if (isAnalyst)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Analyst" ? "active" : "")" asp-controller="Analyst" asp-action="Dashboard">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    }
+                    @if (isOfficer)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "SecurityOfficer" ? "active" : "")" asp-controller="SecurityOfficer" asp-action="Dashboard">
+                            <i class="bi bi-grid-1x2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    }
+
+                    @if (isSysAdmin || isLead || isOfficer)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Alerts" ? "active" : "")" asp-controller="Alerts" asp-action="Index">
+                            <i class="bi bi-bell"></i>
+                            <span>Alerts Triage</span>
+                        </a>
+                    }
+
+                    <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Cases" && ViewContext.RouteData.Values["Action"]?.ToString() != "Archives" ? "active" : "")" asp-controller="Cases" asp-action="Index">
+                        <i class="bi bi-folder2-open"></i>
+                        <span>Security Cases</span>
+                    </a>
+
+                    <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Cases" && ViewContext.RouteData.Values["Action"]?.ToString() == "Archives" ? "active" : "")" asp-controller="Cases" asp-action="Archives">
+                        <i class="bi bi-archive"></i>
+                        <span>Incident Archives</span>
+                    </a>
+
+                    @if (isSysAdmin || isLead || isOfficer)
+                    {
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Sla" ? "active" : "")" asp-controller="Sla" asp-action="Index">
+                            <i class="bi bi-clock-history"></i>
+                            <span>SLA Monitoring</span>
+                        </a>
+                    }
+
+                    <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Reports" ? "active" : "")" asp-controller="Reports" asp-action="Index">
+                        <i class="bi bi-file-earmark-bar-graph"></i>
+                        <span>Reports &amp; Analytics</span>
+                    </a>
+
+                    <!-- Clean Separator & Secondary Administration / Settings Links -->
+                    @if (isSysAdmin)
+                    {
+                        <div class="sidebar-divider"></div>
+                        <div class="sidebar-heading pt-1">Administration</div>
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Admin" && (ViewContext.RouteData.Values["Action"]?.ToString() == "Users" || ViewContext.RouteData.Values["Action"]?.ToString() == "CreateUser" || ViewContext.RouteData.Values["Action"]?.ToString() == "EditUser") ? "active" : "")" asp-controller="Admin" asp-action="Users">
+                            <i class="bi bi-people"></i>
+                            <span>User Accounts</span>
+                        </a>
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Action"]?.ToString() == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs">
+                            <i class="bi bi-journal-text"></i>
+                            <span>System Audit Trail</span>
+                        </a>
+                        <a class="nav-link-soc @(ViewContext.RouteData.Values["Controller"]?.ToString() == "Settings" ? "active" : "")" asp-controller="Settings" asp-action="Index">
+                            <i class="bi bi-gear"></i>
+                            <span>SIEM &amp; Settings</span>
+                        </a>
+                    }
+                </div>
+
+                <div class="sidebar-footer">
+                    <div>
+                        <div class="small fw-bold text-dark">SOCdesk Sentinel</div>
+                        <div class="text-muted" style="font-size: 0.7rem;">Auto-IDS Monitoring</div>
+                    </div>
+                    <span class="live-pulse-dot" title="System Operational"></span>
+                </div>
+            </aside>
+
+            <!-- Main Content Area -->
+            <div class="app-main">
+                <!-- Top Navigation Bar -->
+                <header class="app-topbar">
+                    <div class="topbar-left">
+                        <button class="sidebar-toggle-btn d-lg-none" id="sidebarToggle" aria-label="Toggle navigation">
+                            <i class="bi bi-list"></i>
+                        </button>
+                        <ul class="breadcrumb-soc">
+                            <li>
+                                <a asp-controller="Home" asp-action="Index"><i class="bi bi-house-door me-1"></i> SOCdesk</a>
+                            </li>
+                            <li class="active">@ViewData["Title"]</li>
+                        </ul>
+                    </div>
+
+                    <div class="topbar-right">
+                        <!-- Live Synchronized UTC Clock Display -->
+                        <div class="soc-utc-clock d-none d-md-flex">
+                            <span class="live-pulse-dot"></span>
+                            <span id="socUtcClockDisplay">UTC SYNCING...</span>
+                        </div>
+
+                        <partial name="_LoginPartial" />
+                    </div>
+                </header>
+
+                <!-- Front Floating Notification Toasts -->
+                @if (TempData["SuccessMessage"] != null || TempData["ErrorMessage"] != null)
+                {
+                    <div class="soc-toast-container" aria-live="polite" aria-atomic="true">
+                        @if (TempData["SuccessMessage"] != null)
+                        {
+                            <div class="soc-floating-toast toast-success alert alert-dismissible fade show mb-0" role="alert">
+                                <span class="soc-toast-icon"><i class="bi bi-check-circle-fill"></i></span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-dark small mb-1">Action Completed</div>
+                                    <div class="small text-secondary">@TempData["SuccessMessage"]</div>
+                                </div>
+                                <button type="button" class="btn-close btn-sm ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        }
+                        @if (TempData["ErrorMessage"] != null)
+                        {
+                            <div class="soc-floating-toast toast-danger alert alert-dismissible fade show mb-0" role="alert">
+                                <span class="soc-toast-icon"><i class="bi bi-exclamation-triangle-fill"></i></span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold text-dark small mb-1">Action Notice</div>
+                                    <div class="small text-secondary">@TempData["ErrorMessage"]</div>
+                                </div>
+                                <button type="button" class="btn-close btn-sm ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        }
+                    </div>
+                }
+
+                <!-- Page Content -->
+                <main class="app-content" role="main">
+                    @RenderBody()
+                </main>
+            </div>
+        </div>
+
+        <!-- Global Front Confirmation Pop-Up Modal -->
+        <div class="modal fade soc-confirm-modal" id="socConfirmModal" tabindex="-1" aria-labelledby="socConfirmTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+                <div class="modal-content p-2">
+                    <div class="modal-body text-center pt-4 pb-3 px-4">
+                        <div class="soc-confirm-icon-ring tone-primary" id="socConfirmIconRing">
+                            <i class="bi bi-question-circle-fill" id="socConfirmIcon"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2" id="socConfirmTitle">Confirm Action</h5>
+                        <p class="text-muted small mb-0" id="socConfirmMessage" style="line-height: 1.55;">Are you sure you want to proceed?</p>
+                    </div>
+                    <div class="modal-footer border-0 justify-content-center gap-2 pb-4 pt-2">
+                        <button type="button" class="btn btn-light border rounded-pill px-4 fw-medium text-secondary" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+                        <button type="button" class="btn btn-primary rounded-pill px-4 fw-semibold shadow-sm" id="socConfirmAcceptBtn">
+                            Confirm
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Anonymous / High-Tech Auth Container -->
+        <main role="main">
+            @RenderBody()
+        </main>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
